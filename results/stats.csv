@@ -1,0 +1,48 @@
+exp,test,a,b,diff,p,p_holm,only_agent_cures,only_dp_cures
+E1,"Welch t (cure%, seeds)",ExpSARSA,A2C-default,12.0,0.03152156476280815,0.3152156476280815,,
+E1,"Welch t (cure%, seeds)",ExpSARSA,A2C,9.444444444444443,0.09330062987883089,0.8397056689094781,,
+E1,"Welch t (cure%, seeds)",ExpSARSA,DDQN,1.6666666666666714,0.5594638618851192,1.0,,
+E1,"Welch t (cure%, seeds)",ExpSARSA,DQN,3.666666666666643,0.5191271496141339,1.0,,
+E1,"Welch t (cure%, seeds)",ExpSARSA,DoubleQL,0.11111111111110006,0.819371647158383,1.0,,
+E1,"Welch t (cure%, seeds)",ExpSARSA,DynaQ,2.3333333333333144,0.32084452945913744,1.0,,
+E1,"Welch t (cure%, seeds)",ExpSARSA,QL,5.1111111111111,0.17735763447643074,1.0,,
+E1,"Welch t (cure%, seeds)",ExpSARSA,REINFORCE-default,2.8888888888888715,0.2842408832738076,1.0,,
+E1,"Welch t (cure%, seeds)",ExpSARSA,REINFORCE,4.777777777777757,0.21298500527065764,1.0,,
+E1,"Welch t (cure%, seeds)",ExpSARSA,SARSA,0.22222222222221433,0.8203886187763797,1.0,,
+E1,McNemar vs DP (majority over seeds),DP oracle (known patient),A2C-default,15.000000000000002,5.684341886080802e-14,,0.0,45.0
+E1,McNemar vs DP (majority over seeds),DP oracle (known patient),A2C,10.000000000000009,1.862645149230957e-09,,0.0,30.0
+E1,McNemar vs DP (majority over seeds),DP oracle (known patient),DDQN,1.333333333333342,0.125,,0.0,4.0
+E1,McNemar vs DP (majority over seeds),DP oracle (known patient),DQN,1.0000000000000009,0.25,,0.0,3.0
+E1,McNemar vs DP (majority over seeds),DP oracle (known patient),DoubleQL,1.6666666666666718,0.0625,,0.0,5.0
+E1,McNemar vs DP (majority over seeds),DP oracle (known patient),DynaQ,3.3333333333333326,0.001953125,,0.0,10.0
+E1,McNemar vs DP (majority over seeds),DP oracle (known patient),ExpSARSA,2.0000000000000018,0.03125,,0.0,6.0
+E1,McNemar vs DP (majority over seeds),DP oracle (known patient),QL,4.666666666666675,0.0001220703125,,0.0,14.0
+E1,McNemar vs DP (majority over seeds),DP oracle (known patient),REINFORCE-default,3.6666666666666736,0.0009765625,,0.0,11.0
+E1,McNemar vs DP (majority over seeds),DP oracle (known patient),REINFORCE,4.0000000000000036,0.00048828125,,0.0,12.0
+E1,McNemar vs DP (majority over seeds),DP oracle (known patient),SARSA,1.6666666666666718,0.0625,,0.0,5.0
+E2,"Welch t (cure%, seeds)",DoubleQL,A2C,12.666666666666671,0.0003087473816244516,0.0018524842897467096,,
+E2,"Welch t (cure%, seeds)",DoubleQL,DDQN,13.222222222222229,0.012063069349922205,0.060315346749611025,,
+E2,"Welch t (cure%, seeds)",DoubleQL,DQN,16.22222222222223,0.05302996469526369,0.15908989408579108,,
+E2,"Welch t (cure%, seeds)",DoubleQL,DynaQ,5.8888888888889,0.08350929000693733,0.16701858001387465,,
+E2,"Welch t (cure%, seeds)",DoubleQL,QL,2.8888888888888857,0.2835210448545492,0.2835210448545492,,
+E2,"Welch t (cure%, seeds)",DoubleQL,REINFORCE,20.33333333333335,0.017272110775435157,0.06908844310174063,,
+E2,McNemar vs DP (majority over seeds),DP oracle (known patient),A2C,19.666666666666664,3.469446951953614e-18,,0.0,59.0
+E2,McNemar vs DP (majority over seeds),DP oracle (known patient),DDQN,18.999999999999993,1.3877787807814457e-17,,0.0,57.0
+E2,McNemar vs DP (majority over seeds),DP oracle (known patient),DQN,19.999999999999996,1.734723475976807e-18,,0.0,60.0
+E2,McNemar vs DP (majority over seeds),DP oracle (known patient),DoubleQL,6.666666666666665,1.9073486328125e-06,,0.0,20.0
+E2,McNemar vs DP (majority over seeds),DP oracle (known patient),DynaQ,9.666666666666657,3.725290298461914e-09,,0.0,29.0
+E2,McNemar vs DP (majority over seeds),DP oracle (known patient),QL,9.333333333333327,7.450580596923828e-09,,0.0,28.0
+E2,McNemar vs DP (majority over seeds),DP oracle (known patient),REINFORCE,27.333333333333332,4.1359030627651384e-25,,0.0,82.0
+E3,"Welch t (cure%, seeds)",QL,A2C-hist,8.0,0.1303511607406629,0.2607023214813258,,
+E3,"Welch t (cure%, seeds)",QL,A2C-trace,5.7777777777777715,0.0019322661179277886,0.011593596707566732,,
+E3,"Welch t (cure%, seeds)",QL,A2C,16.8888888888889,0.05621156709124172,0.22484626836496688,,
+E3,"Welch t (cure%, seeds)",QL,DDQN-trace,21.000000000000007,0.05693822768409085,0.22484626836496688,,
+E3,"Welch t (cure%, seeds)",QL,DDQN,3.2222222222222285,0.20665963536481657,0.2607023214813258,,
+E3,"Welch t (cure%, seeds)",QL,DoubleQL,5.333333333333343,0.006684009395849794,0.03342004697924897,,
+E3,McNemar vs DP (majority over seeds),DP oracle (known patient),A2C-hist,23.0,3.3881317890172014e-21,,0.0,69.0
+E3,McNemar vs DP (majority over seeds),DP oracle (known patient),A2C-trace,20.666666666666668,4.336808689942018e-19,,0.0,62.0
+E3,McNemar vs DP (majority over seeds),DP oracle (known patient),A2C,36.0,6.162975822039155e-33,,0.0,108.0
+E3,McNemar vs DP (majority over seeds),DP oracle (known patient),DDQN-trace,32.666666666666664,6.310887241768095e-30,,0.0,98.0
+E3,McNemar vs DP (majority over seeds),DP oracle (known patient),DDQN,17.666666666666664,2.220446049250313e-16,,0.0,53.0
+E3,McNemar vs DP (majority over seeds),DP oracle (known patient),DoubleQL,18.999999999999993,1.3877787807814457e-17,,0.0,57.0
+E3,McNemar vs DP (majority over seeds),DP oracle (known patient),QL,14.333333333333332,2.2737367544323206e-13,,0.0,43.0

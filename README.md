@@ -1,19 +1,30 @@
 # Adaptive Chemotherapy Dosing with Reinforcement Learning
 
-Final project, Introduction to Reinforcement Learning course.
+Final project, Introduction to Reinforcement Learning (Dr. Teddy Lazebnik) — Habib Najjar.
 
 **📄 [Full report (PDF)](docs/report.pdf) · 📊 [Presentation slides (PDF)](docs/slides.pdf)**
 
-An RL agent chooses a daily chemotherapy dose for a simulated patient. It must
-eradicate the tumor without letting healthy cells drop below a toxicity limit.
-Patients differ: every episode draws new model parameters, so a fixed schedule
-that works for one patient poisons another. We compare tabular Q-learning, DQN
-and PPO against fixed and rule-based protocols on held-out patients, in three
-settings of increasing difficulty.
+An RL agent chooses a daily chemotherapy dose for a simulated patient. It must eradicate the
+tumour without letting healthy cells drop below a toxicity limit. Every episode is a new patient
+with random parameters, so a fixed schedule that suits one patient poisons another. Using only
+methods taught in the course, we compare tabular TD control, Dyna-Q, DQN / Double DQN and
+policy-gradient methods against fixed protocols and against a dynamic-programming planner that
+knows each patient, on 300 held-out test patients, in three settings of increasing difficulty.
+
+## Methods (all from the course)
+
+| Lecture | Method | File |
+|---|---|---|
+| L3 MDPs & DP | finite-horizon value iteration on each patient's known model (upper reference) | `dp_oracle.py` |
+| L6 Model-free control | Q-learning, Sarsa, Expected Sarsa, Double Q-learning | `tabular.py` |
+| L8 Planning & models | Dyna-Q with a learned sample model | `tabular.py` |
+| L10 Deep RL | DQN (replay + target network), Double DQN | `agents.py` (SB3) |
+| L9 Policy gradients | REINFORCE with value baseline; A2C (advantage actor-critic) | `reinforce.py`, `agents.py` |
+| L1 Agent state | S = O · last 7 observations · designed update with a dose trace | `agents.py` |
 
 ## Model
 
-All quantities are normalized. `T` is the tumor, `N` the healthy cells, `C` the drug concentration and `u` the daily dose.
+`T` tumour, `N` healthy cells, `C` drug concentration, `u` daily dose (all normalized):
 
 ```
 dT/dt = r_T·T·(1 − T) − a_T·(1 − e^(−C))·T
@@ -21,15 +32,14 @@ dN/dt = r_N·N·(1 − N) − a_N·(1 − e^(−C))·N
 dC/dt = u − γ·C
 ```
 
-* **Base parameters:** `r_T=0.10, r_N=0.30, a_T=0.50, a_N=0.25, γ=0.50`.
-* **Per patient:** `r_T, r_N, a_T, a_N` are each scaled by `U(1−v, 1+v)`.
-* **Integration:** RK4 with 20 substeps per day.
+Base parameters `r_T=0.10, r_N=0.30, a_T=0.50, a_N=0.25, γ=0.50`; per patient `r_T, r_N, a_T, a_N`
+are each scaled by `U(1−v, 1+v)`. RK4 with 20 sub-steps per day.
 
 ## MDP
 
 | | |
 |---|---|
-| Step | 1 day; horizon 90 days |
+| Step / horizon | 1 day / 90 days |
 | Actions | dose `u ∈ {0, 0.5, 1.0}` |
 | State (full observation) | `[log10(T)/3, N, C, t/90]` |
 | Reward | `log10(T_prev) − log10(T) − 0.05·u` |
@@ -37,53 +47,55 @@ dC/dt = u − γ·C
 | Toxicity | `N < 0.5` → `−10`, episode ends |
 | Timeout | day 90 → `−3·(log10(T)+3)` |
 
-## Experiments (`experiments.py`)
-
-| | Variability `v` | Observation |
+| Exp. | Variability `v` | Observation |
 |---|---|---|
 | E1 | 0.2 | full state |
 | E2 | 0.4 | full state |
-| E3 | 0.4 | partial: weekly tumor scan with noise σ=0.1 on log10(T), daily blood count with noise σ=0.02, drug level hidden; the observation is `[scan, N̂, days since scan/7, t/90, previous dose]` |
+| E3 | 0.4 | weekly tumour scan (noise σ=0.1 on log10 T), daily blood count (σ=0.02), drug hidden |
 
-## Data splits (env seeds)
+Patient splits (env seeds): training random · validation 5000–5049 (tuning only) · test 10000–10299 (every reported number).
 
-| Split | Seeds | Used for |
-|---|---|---|
-| Training | random | training only |
-| Validation | 5000–5049 | Optuna tuning only |
-| Test | 10000–10299 | every reported number |
+## Results (300 test patients, mean over 3 seeds; cure % / toxicity %)
 
-## Results (test patients; mean ± std over seeds)
-
-| | E1 cure / toxicity | E2 cure / toxicity | E3 cure / toxicity |
+| | E1 (±20%) | E2 (±40%) | E3 (partial obs.) |
 |---|---|---|---|
+| DP planner (knows the patient) | 99.7 / 0.0 | 89.7 / 0.0 | 89.7 / 0.0 |
 | Weekly 3on/4off | 61.0 / 39.0 | 56.0 / 42.7 | 56.0 / 42.7 |
 | Threshold rule | 65.3 / 0.0 | 56.7 / 1.0 | 60.7 / 1.3 |
-| Q-learning | 98.3±0.8 / 1.2±1.1 | 82.4±0.8 / 10.4±1.4 | 75.6±0.8 / 17.1±2.5 |
-| DQN (tuned) | 94.0±4.1 / 5.1±4.3 | 69.3±6.7 / 29.7±6.1 | 67.6±1.5 / 30.3±2.8 |
-| PPO (tuned) | **98.4±0.4 / 0.0±0.0** | **86.8±0.7 / 8.6±1.6** | **82.7±3.4 / 7.0±3.7** |
-| PPO-hist (7-day stack) | – | – | 75.9±5.6 / 21.2±7.2 |
-| DQN-hist (7-day stack) | – | – | 65.0±13.1 / 35.0±13.1 |
+| Q-learning | 92.7 / 7.2 | 79.9 / 14.4 | **74.7 / 19.6** |
+| Sarsa | 97.6 / 1.4 | – | – |
+| Expected Sarsa | **97.8 / 1.0** | – | – |
+| Double Q-learning | 97.7 / 1.8 | **82.8 / 10.8** | 69.3 / 23.6 |
+| Dyna-Q (1/5 of the episodes) | 95.4 / 4.2 | 76.9 / 13.8 | – |
+| DQN | 94.1 / 5.2 | 66.6 / 33.0 | – |
+| Double DQN | 96.1 / 2.8 | 69.6 / 29.2 | 71.4 / 27.7 |
+| REINFORCE | 93.0 / 4.6 | 62.4 / 12.6 | – |
+| A2C | 88.3 / 11.7 | 70.1 / 28.6 | 57.8 / 37.8 |
+| A2C, dose-trace agent state | – | – | 68.9 / 27.1 |
 
-* **Seeds:** 5 per agent in E1, 3 in E2 and E3.
-* **E2 reference:** 87.0% of E2 test patients are curable by at least one of 19 simple rules tuned per patient in hindsight (`oracle.py`).
-* **More:** full tables are in `results/` and figures in `figures/`.
+Other findings: Q-learning overestimates its values (+1.30) and Double Q-learning removes the bias
+(−1.14); Double DQN cuts DQN's bias from +1.02 to +0.70. Dyna-Q beats the threshold rule after about
+4× fewer samples than Q-learning. Changing the toxicity penalty from 3 to 30 does not change
+toxicity. Full tables: `results/`; figures: `figures/`; statistics: `results/stats.csv`.
 
 ## Reproduce
 
 ```bash
+python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
-bash run_all.sh          # about 2 h on a 2-core CPU, no GPU needed
+JOBS=4 bash run_all.sh        # about 1 hour on a 4-core laptop, no GPU
 ```
 
 Single steps:
 
 ```bash
-python tune.py --algo PPO --trials 16 --steps 120000          # tuning on E1 validation patients
-python train.py --exp E1 --algo PPO --seed 0 --steps 200000 --config tuning/best_PPO.json
-python train.py --exp E3 --algo PPO --hist 7 --name PPO-hist --seed 0 --steps 300000 --config tuning/best_PPO.json
-python qlearning.py --exp E2 --episodes 20000 --seed 0
-python evaluate.py --exp E3                                    # tables + figures
+python dp_oracle.py --exp E1                                   # DP planner on the 300 test patients
+python tabular.py --algo DoubleQL --exp E2 --episodes 15000 --seed 0
+python tune.py --algo A2C --trials 10 --steps 100000           # tuning on E1 validation patients
+python train.py --exp E1 --algo DDQN --steps 200000 --seed 0 --config tuning/best_DQN.json
+python train.py --exp E3 --algo A2C --name A2C-trace --steps 300000 --seed 0 --config tuning/best_A2C.json
+python evaluate.py --exp E1                                    # tables + figures for one experiment
+python analysis.py                                             # statistics, bias, policy maps, summary
 ```
 
 ## Files
@@ -91,13 +103,15 @@ python evaluate.py --exp E3                                    # tables + figure
 | File | Contents |
 |---|---|
 | `chemo_env.py` | Gymnasium environment (full and partial observation) |
-| `experiments.py` | settings of E1, E2, E3 |
-| `baselines.py` | hand-crafted policies and the episode runner |
-| `agents.py` | SB3 model factory, default hyperparameters, history stacking |
-| `qlearning.py` | tabular Q-learning |
+| `experiments.py` | settings of E1–E3 and the patient splits |
+| `baselines.py` | hand-crafted protocols and the episode runner |
+| `tabular.py` | Q-learning, Sarsa, Expected Sarsa, Double Q-learning, Dyna-Q |
+| `reinforce.py` | REINFORCE with a learned baseline |
+| `agents.py` | Double DQN, agent-state wrappers, A2C/DQN factories, model loading |
+| `dp_oracle.py` | value-iteration planner with the known patient model |
 | `tune.py`, `plot_tuning.py` | Optuna search and its figure |
-| `train.py` | training of PPO / DQN |
+| `train.py` | training of A2C / REINFORCE / DQN / DDQN |
 | `evaluate.py` | test-set evaluation → `results/<exp>_*.csv`, `figures/<exp>_*.png` |
-| `policy_map.py` | policy maps and dose usage of the E1 agents |
-| `oracle.py` | per-patient hindsight reference |
+| `analysis.py` | significance tests, overestimation, sample efficiency, policy maps, ablation, summary |
 | `run_all.sh` | full pipeline |
+| `docs/` | report and slides (HTML source and PDF) |

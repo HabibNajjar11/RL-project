@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Adaptive Chemotherapy Dosing with Reinforcement Learning</title>
+<style>
+  @page { size: A4; margin: 1in; @bottom-center { content: "Page " counter(page); font-family: Arial, sans-serif; font-size: 10pt; color: #555; } }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 12pt; line-height: 1.5; color: #111; margin: 0; background: #fff; }
+  h1 { font-size: 20pt; line-height: 1.25; margin: 0 0 6pt; }
+  h2 { font-size: 15pt; margin: 18pt 0 4pt; break-after: avoid; }
+  h3 { font-size: 12.5pt; margin: 12pt 0 2pt; break-after: avoid; }
+  p { margin: 0 0 8pt; text-align: justify; }
+  .meta { font-size: 12pt; color: #333; margin-bottom: 14pt; }
+  .abstract { border-left: 3px solid #2c3e50; padding: 2pt 0 2pt 10pt; margin: 6pt 0 10pt; }
+  table { border-collapse: collapse; width: 100%; font-size: 11pt; line-height: 1.3; margin: 4pt 0 10pt; break-inside: avoid; }
+  th, td { border-bottom: 1px solid #ccc; padding: 2.5pt 5pt; text-align: left; vertical-align: top; }
+  th { border-bottom: 1.5px solid #333; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  tr.ref td { color: #555; font-style: italic; }
+  tr.best td { font-weight: bold; }
+  caption.caption { caption-side: bottom; }
+  .caption { font-size: 11pt; line-height: 1.35; color: #333; margin: 2pt 0 12pt; text-align: left; }
+  figure { margin: 6pt 0 4pt; break-inside: avoid; }
+  figure img { width: 100%; display: block; }
+  figure.half img { width: 70%; margin: 0 auto; }
+  .eq { text-align: center; margin: 4pt 0 8pt; font-family: Arial, Helvetica, sans-serif; font-size: 12pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 20pt; }
+  li { margin-bottom: 2pt; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 10.5pt; }
+  .refs li { font-size: 11pt; line-height: 1.35; margin-bottom: 3pt; }
+  .pb { break-before: page; }
+  .lec { color: #555; }
+</style>
+</head>
+<body>
+
+<h1>Adaptive Chemotherapy Dosing with Reinforcement Learning</h1>
+<div class="meta">Introduction to Reinforcement Learning — Final Project · Lecturer: Dr. Teddy Lazebnik<br>
+Habib Najjar · December 2026 · Code: github.com/HabibNajjar11/RL-project</div>
+
+<h2>Abstract</h2>
+<div class="abstract">
+<p>Fixed chemotherapy protocols are designed for an average patient: they poison patients who are more drug-sensitive than average and under-treat the rest. We formulate daily dosing as a Markov decision process over an ordinary-differential-equation model of tumour cells, healthy cells and drug concentration, in which every episode is a new patient with randomly drawn parameters. Using only methods from the course, we compare five tabular control algorithms (Q-learning, Sarsa, Expected Sarsa, Double Q-learning, Dyna-Q), two deep value-based methods (DQN, Double DQN), two policy-gradient methods (REINFORCE with baseline, advantage actor-critic) and five hand-crafted protocols, on 300 held-out test patients with three seeds per agent. A finite-horizon value-iteration planner that knows each patient's parameters provides an upper reference. With ±20% patient variability, Expected Sarsa cures 97.8% of test patients (1.0% toxicity) against 61% cure and 39% toxicity for a weekly cyclic protocol, close to the planner's 99.7%. With ±40% variability, Double Q-learning is best (82.8%) while the planner shows that only 89.7% of patients are curable at all. Measured value estimates reproduce the overestimation bias of Q-learning and its correction by double estimators, and Dyna-Q needs about four times fewer real samples than Q-learning. Under clinic-like partial observation, a hand-designed agent-state update raises A2C from 57.8% to 68.9% cure and removes most of its seed variance, while the same state hurts Double DQN.</p>
+</div>
+
+<h2>1. Project Overview</h2>
+<p><b>Motivation.</b> Chemotherapy is usually delivered on a fixed calendar, for example three days on and four days off, with a dose chosen for an average patient. Patients differ in how fast the tumour grows and how strongly the drug acts on tumour and healthy tissue, so a schedule that is safe for one patient can be toxic for another and too weak for a third. A policy that observes the patient's response and adapts the next dose could be more robust. The problem is sequential with delayed consequences — a dose lowers the tumour today but depletes healthy cells for several days, and the drug stays in the body — which is exactly the setting reinforcement learning (RL) addresses.</p>
+<p><b>Goals.</b> The project asks four questions:</p>
+<ol>
+<li>Does an adaptive RL policy cure more patients than standard fixed protocols, on a population of patients it never saw during training — and how far is it from the best achievable policy?</li>
+<li>How do the control algorithms of the course compare on this problem: on-policy vs. off-policy tabular TD control, single vs. double estimators, model-free vs. Dyna-style planning, value-based vs. policy-gradient learning? We compare outcome, stability across seeds, sample efficiency and sensitivity to hyperparameters.</li>
+<li>Do the theoretical properties taught in the course — the maximisation bias of Q-learning, the variance of Monte-Carlo policy gradients, the sample savings of planning — show up measurably here?</li>
+<li>What changes when the problem moves closer to the clinic — wider patient variability and partial observation — and does a better <i>agent state</i> help?</li>
+</ol>
+<p><b>Scope.</b> The patient is a three-equation ODE model (Section 3). The agent picks one of three dose levels each day for up to 90 days. We run three experiments of increasing difficulty (E1–E3). The model is qualitative and its parameters were chosen to make the trade-off between tumour kill and toxicity non-trivial, not fitted to clinical data; the results are about the decision problem and the algorithms, not dosing recommendations.</p>
+
+<h2>2. Related Work</h2>
+<p><b>Tumour models and optimal control.</b> De Pillis and Radunskaya modelled competition between tumour, normal and immune cells under chemotherapy and designed treatments with constrained optimal control, comparing them with pulsed periodic schedules [1, 2]. Our environment keeps the ingredients that create the core trade-off — logistic growth, a saturating drug-kill term and first-order drug elimination — and drops the immune compartment. Optimal control needs an accurate model with known parameters, which are rarely available for a specific patient; our dynamic-programming reference (Section 4.2) plays this role as an upper bound.</p>
+<p><b>RL for dosing.</b> Zhao, Kosorok and Zeng proposed learning individualised regimens from clinical-trial data with Q-learning [3]. Padmanabhan, Meskin and Haddad used tabular Q-learning as a closed-loop chemotherapy controller on simulated patients [4]; Mashayekhi et al. moved to deep actor-critic control in the continuous state space [5]. Eastman, Przedborski and Kohandel showed that RL-derived schedules are more robust to perturbed patient parameters than optimal-control schedules [6], the robustness question our experiments study with a held-out patient population.</p>
+<p><b>Clinical dosing ideas.</b> Metronomic chemotherapy gives lower doses frequently instead of maximum tolerated doses with long breaks [7]; adaptive therapy adjusts dose or timing to the tumour's observed response [8]. Both help interpret the learned policies.</p>
+<p><b>RL methods.</b> All learning methods are those of the course [9, 10]: TD learning [11], Q-learning [12], Sarsa [13] and Expected Sarsa [14], Double Q-learning [15], Dyna [16], DQN [17] and Double DQN [18], REINFORCE [19] and advantage actor-critic methods [20]. Partially observable problems are POMDPs [21]; the course treats them through the agent state, a function of the history [10]. Deep RL results vary strongly across seeds and should be reported over several [22]. Proximal Policy Optimisation [23], used in an earlier draft of this project, appears in the course only as a pointer to trust-region methods and was replaced by the actor-critic methods taught in Lecture 9.</p>
+
+<h2>3. Problem Formulation</h2>
+<h3>3.1 Patient model (environment dynamics)</h3>
+<p>A patient is described by tumour burden <i>T</i> (fraction of carrying capacity), healthy cells <i>N</i> (fraction of the normal level) and drug concentration <i>C</i>; <i>u</i> is the daily dose:</p>
+<div class="eq">dT/dt = r<sub>T</sub>T(1 − T) − a<sub>T</sub>(1 − e<sup>−C</sup>)T &nbsp;&nbsp;&nbsp; dN/dt = r<sub>N</sub>N(1 − N) − a<sub>N</sub>(1 − e<sup>−C</sup>)N &nbsp;&nbsp;&nbsp; dC/dt = u − γC</div>
+<p>Base parameters are r<sub>T</sub> = 0.10, r<sub>N</sub> = 0.30, a<sub>T</sub> = 0.50, a<sub>N</sub> = 0.25 and γ = 0.50 per day. The ODEs are integrated with fourth-order Runge–Kutta (20 sub-steps per day), starting from T<sub>0</sub> = 0.3, N<sub>0</sub> = 1, C<sub>0</sub> = 0. The parameters create the trade-off: the tumour is twice as drug-sensitive as healthy tissue (a<sub>T</sub> = 2a<sub>N</sub>), so treatment can work, but under the maximum dose every day C approaches 2 and healthy cells settle near 0.28, far below the toxicity limit of 0.5. Healthy cells recover three times faster than the tumour regrows, which rewards schedules with recovery pauses.</p>
+<p><b>Patient variability.</b> Each episode draws a new patient: r<sub>T</sub>, r<sub>N</sub>, a<sub>T</sub> and a<sub>N</sub> are each multiplied by an independent factor from U(1 − v, 1 + v), with v = 0.2 in E1 and v = 0.4 in E2 and E3. The agent is never told the parameters. From the agent's point of view the transition dynamics are therefore stochastic: the same state and action lead to different next states for different patients.</p>
+
+<h3>3.2 Markov decision process</h3>
+<table>
+<tr><th style="width:28%">Element</th><th>Definition</th></tr>
+<tr><td>Time step, horizon</td><td>one day; H = 90 days (episodic, finite horizon)</td></tr>
+<tr><td>Actions</td><td>daily dose u ∈ {0, 0.5, 1.0} (none, low, high)</td></tr>
+<tr><td>State (full observation)</td><td>s = [log<sub>10</sub>(T)/3, N, C, t/H]</td></tr>
+<tr><td>Reward per day</td><td>r = log<sub>10</sub>(T<sub>prev</sub>) − log<sub>10</sub>(T) − 0.05·u</td></tr>
+<tr><td>Cure (terminal)</td><td>T &lt; 10<sup>−3</sup> → +10, episode ends</td></tr>
+<tr><td>Toxicity (terminal)</td><td>N &lt; 0.5 → −10, episode ends</td></tr>
+<tr><td>Timeout</td><td>day 90 → −3·(log<sub>10</sub>T + 3) for the remaining tumour</td></tr>
+<tr><td>Discount</td><td>γ<sub>RL</sub> = 0.99 by default (tuned per algorithm, Appendix A)</td></tr>
+</table>
+<p><b>Why this reward.</b> Following the reward hypothesis of Lecture 1, the goal "cure without poisoning" is encoded as one scalar signal. The per-day term is the tumour's log-reduction, so every tenfold reduction is worth one point whether it happens at T = 0.3 or at T = 0.003; a linear reward in T would ignore the last, hardest part of the cure. The log terms telescope, so a cured patient earns log<sub>10</sub>(0.3/0.001) ≈ 2.5 from shrinkage plus the +10 bonus. A small dose cost breaks ties in favour of less drug, and the two terminal terms encode the clinical priorities. Section 5.6 tests whether the size of the toxicity penalty matters.</p>
+<p><b>Value functions and optimality.</b> The return is G<sub>t</sub> = Σ<sub>k</sub> γ<sup>k</sup>R<sub>t+k+1</sub>, and the optimal action values satisfy the Bellman optimality equation (Lecture 3), q<sub>*</sub>(s, a) = E[R<sub>t+1</sub> + γ max<sub>a′</sub> q<sub>*</sub>(S<sub>t+1</sub>, a′) | S<sub>t</sub> = s, A<sub>t</sub> = a]. Because the horizon is finite and time is part of the state, the full-observation problem is a Markov decision process; the expectation runs over the unknown patient parameters as well as the dynamics.</p>
+
+<h3>3.3 Partial observation and agent state (experiment E3)</h3>
+<p>In the clinic nobody measures drug concentration in tissue, and tumours are imaged occasionally. E3 replaces the state by the observation o<sub>t</sub> = [last scanned log<sub>10</sub>T / 3, measured N, days since scan / 7, t/H, previous dose]. A scan happens every 7 days and returns log<sub>10</sub>T plus Gaussian noise (σ = 0.1, about ±25% in T); healthy cells come from a daily blood count with noise σ = 0.02; C is hidden. The observation is no longer Markov, so the problem is a POMDP [21]. Lecture 1 frames the remedy as building an <i>agent state</i> S<sub>t+1</sub> = u(S<sub>t</sub>, A<sub>t</sub>, R<sub>t+1</sub>, O<sub>t+1</sub>). We compare three choices (Section 4.6).</p>
+
+<h3>3.4 Experiments</h3>
+<table>
+<tr><th>Exp.</th><th>Patient variability</th><th>Observation</th><th>Question</th></tr>
+<tr><td>E1</td><td>±20%</td><td>full state</td><td>Can RL beat fixed protocols? How do the algorithms compare?</td></tr>
+<tr><td>E2</td><td>±40%</td><td>full state</td><td>Do results hold, and do E1-tuned settings transfer, for a more varied population?</td></tr>
+<tr><td>E3</td><td>±40%</td><td>weekly noisy scan, noisy blood count, drug hidden</td><td>Does partial observation hurt, and does a better agent state help?</td></tr>
+</table>
+
+<h2>4. Methodology</h2>
+<h3>4.1 Baseline protocols</h3>
+<p>Five hand-crafted policies: <i>no treatment</i>; <i>max dose</i> (u = 1 daily, the maximum tolerated dose given continuously); <i>constant low</i> (u = 0.5 daily); <i>weekly 3on/4off</i> (u = 1 on days 1–3 of each week, the best of several cycle lengths tried on the base patient); and the <i>threshold rule</i> (u = 1 while N &gt; 0.75, else 0), a cautious adaptive heuristic that uses only the blood count and therefore also runs in E3.</p>
+
+<h3>4.2 Dynamic-programming reference (Lecture 3)</h3>
+<p>To know how good a policy <i>could</i> be, we solve each test patient's MDP exactly as in Lecture 3, giving the planner the patient's true parameters (information no RL agent has). The state space (log<sub>10</sub>T, N, C) is discretised on a 61 × 41 × 23 grid over [−3, 0] × [0.5, 1] × [0, 2.2]. For every grid point and dose, one day of the exact ODE gives the next state and reward. Finite-horizon value iteration (backward induction) then computes V<sub>t</sub>(s) = max<sub>a</sub>[r(s, a) + γV<sub>t+1</sub>(s′)] for t = 89, …, 0, with multilinear interpolation of V<sub>t+1</sub> between grid points and the exact terminal rules. During execution the planner simulates each dose for one day in the real simulator and picks the best one-step lookahead on V<sub>t+1</sub>. Solving and running one patient takes under one second. In every experiment, the planner cures every test patient that any learned agent cures, confirming it as an upper reference.</p>
+
+<h3>4.3 Tabular control (Lectures 6 and 8)</h3>
+<p>The observation is discretised (12 bins of log-tumour over [−1, 0], 8 of N over [0.5, 1], 6 of C over [0, 2], 3 of time; in E3 the drug bins are replaced by 7 days-since-scan bins and 3 previous-dose bins are added). All methods use ε-greedy behaviour with ε decaying linearly from 1 to 0.05 over the first 80% of training, step size α = 0.1 and γ = 0.99, and 15,000 training episodes. They differ only in the target:</p>
+<ul>
+<li><b>Q-learning</b> (off-policy): r + γ max<sub>a′</sub> Q(s′, a′).</li>
+<li><b>Sarsa</b> (on-policy): r + γQ(s′, a′) with a′ the next ε-greedy action.</li>
+<li><b>Expected Sarsa</b>: r + γ Σ<sub>a′</sub> π(a′|s′)Q(s′, a′), removing the sampling variance of a′.</li>
+<li><b>Double Q-learning</b>: two tables; one selects argmax<sub>a′</sub>, the other evaluates it, removing the maximisation bias of the single max operator.</li>
+<li><b>Dyna-Q</b>: Q-learning plus 10 planning updates per real step on transitions drawn from a learned sample model. Because each grid cell aggregates many true states, the next cell is stochastic, so the model keeps the last 8 outcomes of each visited (s, a) rather than a single one. Dyna-Q trains for only 3,000 episodes, a fifth of the others' budget.</li>
+</ul>
+
+<h3>4.4 Deep value-based methods (Lecture 10)</h3>
+<p><b>DQN</b> [17] approximates q with a multilayer perceptron from observation to the three action values, trained on minibatches from a replay buffer (100,000 transitions, learning starts after 5,000 steps) against a periodically updated target network. Replay and target networks are the course's answer to the "deadly triad" of function approximation, bootstrapping and off-policy learning. <b>Double DQN</b> [18] changes only the target, y = r + γ q<sub>θ⁻</sub>(s′, argmax<sub>a</sub> q<sub>θ</sub>(s′, a)), letting the online network select and the target network evaluate the next action. We implemented it by overriding the training step of the Stable-Baselines3 DQN [24] (<code>agents.py</code>). Both use the same tuned hyperparameters, so any difference is caused by the double estimator alone.</p>
+
+<h3>4.5 Policy-gradient methods (Lecture 9)</h3>
+<p><b>REINFORCE with baseline</b> [19] (our own PyTorch implementation, <code>reinforce.py</code>) samples complete episodes from a softmax policy and ascends Σ<sub>t</sub> (G<sub>t</sub> − v<sub>w</sub>(S<sub>t</sub>)) ∇ log π<sub>θ</sub>(A<sub>t</sub>|S<sub>t</sub>). The learned state-value baseline v<sub>w</sub>, fitted by Monte-Carlo regression, reduces variance without adding bias because it does not depend on the action. As in the lecture we drop the γ<sup>t</sup> factor. <b>Advantage actor-critic (A2C)</b> [20] replaces the Monte-Carlo return with an n-step bootstrapped target from a learned critic (Lecture 5's n-step TD), trading variance for bias. It runs 8 patients in parallel, which decorrelates updates — the alternative to replay listed in Lecture 10.</p>
+
+<h3>4.6 Agent states for partial observation (Lecture 1)</h3>
+<p>In E3 we compare three agent-state constructions for A2C: (i) S<sub>t</sub> = O<sub>t</sub>, the plain observation; (ii) <i>-hist</i>: the last 7 observations stacked (a truncated history covering one scan interval); and (iii) <i>-trace</i>: a hand-designed state update that appends an exponentially decaying trace of past doses, z<sub>t</sub> = 0.6·z<sub>t−1</sub> + u<sub>t−1</sub>, and the day-to-day change of the blood count. The decay 0.6 ≈ e<sup>−γ</sup> makes z<sub>t</sub> track the hidden drug level, the information the observation lost. Double DQN is run with (i) and (iii).</p>
+
+<h3>4.7 Hyperparameter tuning</h3>
+<p>A2C and REINFORCE were tuned with Optuna's Tree-structured Parzen Estimator [25] on E1: each trial trained for 100,000 steps and was scored by mean return on 50 validation patients (seeds 5000–5049). The search covered learning rate (10<sup>−4</sup>–3·10<sup>−3</sup>, log scale), discount {0.95, 0.98, 0.99, 0.995}, network size {64-64, 128-128}, and for A2C the rollout length {5, 8, 16, 32}, entropy coefficient (10<sup>−4</sup>–5·10<sup>−2</sup>) and λ {0.9, 0.95, 1}; for REINFORCE the number of episodes per update {4, 8, 16, 32}. DQN was tuned the same way in the project's earlier draft (12 trials, 120,000 steps; search space in Appendix A). The first trial of every study is the hand-picked default, so tuned and default are compared within the same budget. All tuned values were then reused unchanged in E2 and E3, which makes those experiments a test of transfer.</p>
+
+<h3>4.8 Evaluation protocol</h3>
+<p>Patients are generated from environment seeds, so we keep three disjoint sets: training uses random seeds, tuning uses seeds 5000–5049, and every reported number uses 300 test patients (seeds 10000–10299). All policies in an experiment are evaluated on exactly the same 300 patients with greedy actions. Each learning agent is trained with 3 seeds; we report mean ± standard deviation over seeds in the tables and 95% t-intervals in the figures. Budgets: deep agents 200,000 environment steps in E1 and 300,000 in E2/E3; tabular agents 15,000 episodes (≈ 500,000 steps), Dyna-Q 3,000. Metrics are cure rate, toxicity rate, mean days to cure (cured patients), total drug, lowest healthy-cell level and mean return. We test differences in cure rate between the best agent and the others with Welch t-tests over seeds (Holm-corrected) and compare each agent with the DP planner on the same patients with exact McNemar tests. Cure and toxicity need not sum to 100%: the rest reached day 90 with tumour left.</p>
+
+<h2>5. Results</h2>
+<figure><img src="../figures/summary.png" alt="Cure rates across experiments"></figure>
+<div class="caption"><b>Figure 1.</b> Cure rate on 300 test patients in each experiment (mean over 3 seeds, 95% CI). The dashed line is the DP planner that knows each patient's parameters. In E3 the A2C bar is the plain-observation agent; agent-state variants are in Table 3.</div>
+
+<h3>5.1 Experiment E1: learned policies approach the optimum</h3>
+<table>
+<tr><th>Policy</th><th class="n">Cure %</th><th class="n">Toxicity %</th><th class="n">Days to cure</th><th class="n">Drug</th><th class="n">Return</th></tr>
+<tr class="ref"><td>DP planner (knows patient)</td><td class="n">99.7</td><td class="n">0.0</td><td class="n">29.0</td><td class="n">15.3</td><td class="n">11.71</td></tr>
+<tr><td>Max dose</td><td class="n">2.3</td><td class="n">97.7</td><td class="n">18.6</td><td class="n">8.5</td><td class="n">−8.89</td></tr>
+<tr><td>Constant low</td><td class="n">42.0</td><td class="n">58.0</td><td class="n">28.7</td><td class="n">10.3</td><td class="n">−0.34</td></tr>
+<tr><td>Weekly 3on/4off</td><td class="n">61.0</td><td class="n">39.0</td><td class="n">34.0</td><td class="n">12.9</td><td class="n">3.60</td></tr>
+<tr><td>Threshold rule</td><td class="n">65.3</td><td class="n">0.0</td><td class="n">59.3</td><td class="n">17.6</td><td class="n">7.21</td></tr>
+<tr class="best"><td>Expected Sarsa</td><td class="n">97.8 ± 0.7</td><td class="n">1.0 ± 0.7</td><td class="n">40.5</td><td class="n">14.9</td><td class="n">11.42</td></tr>
+<tr><td>Double Q-learning</td><td class="n">97.7 ± 0.3</td><td class="n">1.8 ± 0.5</td><td class="n">38.6</td><td class="n">14.9</td><td class="n">11.32</td></tr>
+<tr><td>Sarsa</td><td class="n">97.6 ± 1.4</td><td class="n">1.4 ± 2.0</td><td class="n">41.0</td><td class="n">15.0</td><td class="n">11.35</td></tr>
+<tr><td>Double DQN</td><td class="n">96.1 ± 4.1</td><td class="n">2.8 ± 4.5</td><td class="n">35.0</td><td class="n">14.7</td><td class="n">11.08</td></tr>
+<tr><td>Dyna-Q (1/5 of the episodes)</td><td class="n">95.4 ± 3.1</td><td class="n">4.2 ± 3.2</td><td class="n">37.3</td><td class="n">14.9</td><td class="n">10.84</td></tr>
+<tr><td>REINFORCE, default</td><td class="n">94.9 ± 3.5</td><td class="n">0.3 ± 0.3</td><td class="n">58.8</td><td class="n">16.2</td><td class="n">11.10</td></tr>
+<tr><td>DQN</td><td class="n">94.1 ± 8.2</td><td class="n">5.2 ± 8.8</td><td class="n">34.8</td><td class="n">14.3</td><td class="n">10.63</td></tr>
+<tr><td>REINFORCE, tuned</td><td class="n">93.0 ± 4.6</td><td class="n">4.6 ± 6.7</td><td class="n">53.1</td><td class="n">15.3</td><td class="n">10.51</td></tr>
+<tr><td>Q-learning</td><td class="n">92.7 ± 4.4</td><td class="n">7.2 ± 4.6</td><td class="n">37.2</td><td class="n">14.8</td><td class="n">10.29</td></tr>
+<tr><td>A2C, tuned</td><td class="n">88.3 ± 5.5</td><td class="n">11.7 ± 5.5</td><td class="n">41.6</td><td class="n">14.0</td><td class="n">9.39</td></tr>
+<tr><td>A2C, default</td><td class="n">85.8 ± 4.0</td><td class="n">14.2 ± 4.0</td><td class="n">33.7</td><td class="n">13.1</td><td class="n">8.81</td></tr>
+<caption class="caption"><b>Table 1.</b> E1 (±20% variability), 300 test patients; learned agents mean ± std over 3 seeds. No treatment: 0% cure, return −9.52.</caption>
+</table>
+<p>Every learned policy beats every fixed protocol by a wide margin. The fixed schedules fail in one of two ways. They are too strong for some patients — the weekly protocol cures 61% but poisons 39%, because the same calendar is too aggressive for patients whose healthy cells are more drug-sensitive — or safe but too slow: the threshold rule never poisons anyone but needs 59 days on average and leaves a third of patients uncured at day 90. The best learned agents combine both virtues. Expected Sarsa, Double Q-learning and Sarsa cure about 98% with under 2% toxicity, within 2 points of the DP planner. With three seeds the differences among the top seven agents are not statistically significant (Welch tests, all Holm-adjusted p &gt; 0.3), so we read Table 1 in tiers rather than as a strict ranking.</p>
+
+<h3>5.2 Tabular control: on-policy caution and double estimators</h3>
+<p>The four tabular TD methods share the grid, the exploration schedule and the budget, so they isolate the effect of the target (Lecture 6). Plain Q-learning is both the weakest and the least stable (88.7–97.3% cure across seeds). Sarsa and Expected Sarsa, which evaluate the ε-greedy policy they actually follow, are more cautious near the toxicity limit — the "cliff-walking" effect of on-policy learning, where exploratory doses near the limit are penalised in the values. Expected Sarsa removes the sampling noise of the next action and is the most consistent of the three (97.0–98.3%). Double Q-learning, the off-policy method with a corrected estimator, matches the on-policy methods (97.3–98.0%). Section 5.4 shows why: Q-learning's values are biased upward.</p>
+
+<h3>5.3 Sample efficiency: planning with a learned model</h3>
+<figure><img src="../figures/E1_learning_curves.png" alt="E1 learning curves"></figure>
+<div class="caption"><b>Figure 2.</b> E1 learning curves: episode return (rolling mean of 200 episodes) against simulated treatment days, mean ± std over 3 seeds; the dashed line is the threshold rule. Left: function approximation. Right: tabular methods; Dyna-Q stops at 3,000 episodes.</div>
+<p>Figure 2 separates the algorithms more than the final numbers do. Measured as environment steps until the rolling return first exceeds the threshold rule, Dyna-Q needs a median of 53,000 steps against 213,000 for Q-learning, a fourfold saving: each real transition is reused ten times through the learned model, the central idea of Lecture 8. The other tabular methods need 211,000–238,000 steps. Function approximation generalises across neighbouring states and is faster still: DQN and Double DQN pass the threshold rule after about 65,000 steps, and REINFORCE after about 69,000. A2C reaches the threshold rule's return fastest (40,000 steps for the default configuration) but then stalls around it, the clearest example that fast early learning does not imply a good final policy.</p>
+
+<h3>5.4 Overestimation bias: single vs. double estimators</h3>
+<figure class="half"><img src="../figures/overestimation.png" alt="Overestimation bias"></figure>
+<div class="caption"><b>Figure 3.</b> Mean of max<sub>a</sub> Q(S<sub>t</sub>, a) − G<sub>t</sub> along greedy E1 test episodes (100 patients): positive values mean the agent expects more return than it gets. Dots are individual seeds.</div>
+<p>Lectures 6 and 10 predict that the max operator in the Q-learning target overestimates action values when the estimates are noisy, and that double estimators remove the bias. We measured this directly: along each greedy test episode we compared the agent's own estimate max<sub>a</sub> Q(S<sub>t</sub>, a) with the discounted return G<sub>t</sub> it actually obtained (Figure 3). Tabular Q-learning overestimates by +1.30 return units on average; Double Q-learning <i>under</i>estimates by −1.14, the slight negative bias that double estimation is known to have. DQN overestimates by +1.02 and Double DQN by +0.70. The bias is not uniform across seeds: the DQN seed with the largest overestimation (+2.61) is also the worst DQN seed (84.7% cure, 15.3% toxicity), and the same holds for Double DQN (+1.83; 91.3% cure). An agent that believes aggressive doses are worth more than they are will push patients over the toxicity limit, and the double estimator makes this less likely.</p>
+
+<h3>5.5 Policy gradients: variance, stochastic policies and tuning</h3>
+<p>REINFORCE is the safest learned method in E1 (0.3% toxicity with default settings) but by far the slowest to cure (59 days, like the threshold rule). Its Monte-Carlo gradient carries the full variance of whole-episode returns (Lecture 9), and the policy it converges to is conservative: it waits for healthy cells to recover rather than risking a dose. A2C's bootstrapped critic learns much faster at first (Figure 2) but ends with 12–14% toxicity. Inspecting the learned A2C policy explains this. It remains highly stochastic — at day 30 the median probability of its most likely action is only 0.57 — and its greedy dose map is noisy (Figure 6b). In this problem a near-deterministic policy is optimal, and turning a policy that was trained to act stochastically into a greedy one discards information about how confident it was.</p>
+<figure><img src="../figures/tuning.png" alt="Tuning studies" style="width:78%;margin:0 auto"></figure>
+<div class="caption"><b>Figure 4.</b> Optuna studies: validation return of each trial (orange square = default configuration).</div>
+<p><b>Tuning.</b> Tuning mattered most for DQN: the default configuration cured 68% of validation patients and the best trial 100%, mainly through a smaller learning rate, a larger network and longer exploration. For A2C, tuning selected a smaller learning rate and almost no entropy bonus and improved test cure from 85.8% to 88.3%. For REINFORCE it exposed a selection effect. With the 100,000-step tuning budget the default configuration had not yet learned anything (0% validation cure) while the best trial cured 96%. Trained for the full 200,000 steps, however, the default converged too and was slightly <i>better</i> on the test patients (94.9% vs. 93.0%). A short tuning budget selects configurations that learn fast, not those that end best, and each trial used one seed, so the best trial is partly a lucky seed. Keeping validation and test patients separate is what makes this visible.</p>
+
+<h3>5.6 Experiment E2: a wider patient population</h3>
+<table>
+<tr><th>Policy</th><th class="n">Cure %</th><th class="n">Toxicity %</th><th class="n">Days to cure</th><th class="n">Drug</th><th class="n">Return</th></tr>
+<tr class="ref"><td>DP planner (knows patient)</td><td class="n">89.7</td><td class="n">0.0</td><td class="n">30.0</td><td class="n">17.2</td><td class="n">10.22</td></tr>
+<tr><td>Weekly 3on/4off</td><td class="n">56.0</td><td class="n">42.7</td><td class="n">36.9</td><td class="n">12.9</td><td class="n">2.52</td></tr>
+<tr><td>Threshold rule</td><td class="n">56.7</td><td class="n">1.0</td><td class="n">47.7</td><td class="n">16.6</td><td class="n">5.15</td></tr>
+<tr class="best"><td>Double Q-learning</td><td class="n">82.8 ± 1.0</td><td class="n">10.8 ± 2.5</td><td class="n">38.1</td><td class="n">15.6</td><td class="n">8.43</td></tr>
+<tr><td>Q-learning</td><td class="n">79.9 ± 3.5</td><td class="n">14.4 ± 2.8</td><td class="n">38.8</td><td class="n">15.6</td><td class="n">7.84</td></tr>
+<tr><td>Dyna-Q</td><td class="n">76.9 ± 3.4</td><td class="n">13.8 ± 2.5</td><td class="n">40.8</td><td class="n">15.9</td><td class="n">7.41</td></tr>
+<tr><td>A2C</td><td class="n">70.1 ± 1.4</td><td class="n">28.6 ± 1.1</td><td class="n">39.9</td><td class="n">13.4</td><td class="n">5.58</td></tr>
+<tr><td>Double DQN</td><td class="n">69.6 ± 3.2</td><td class="n">29.2 ± 1.2</td><td class="n">34.6</td><td class="n">12.2</td><td class="n">5.27</td></tr>
+<tr><td>DQN</td><td class="n">66.6 ± 6.9</td><td class="n">33.0 ± 6.2</td><td class="n">31.9</td><td class="n">12.4</td><td class="n">4.64</td></tr>
+<tr><td>REINFORCE</td><td class="n">62.4 ± 5.1</td><td class="n">12.6 ± 2.1</td><td class="n">58.5</td><td class="n">15.1</td><td class="n">5.65</td></tr>
+<caption class="caption"><b>Table 2.</b> E2 (±40% variability), 300 test patients, 3 seeds. Max dose: 18.0% cure / 82.0% toxicity; constant low: 48.3% / 51.7%.</caption>
+</table>
+<p>With ±40% variation every policy does worse, but every learned agent still beats the fixed protocols. The DP planner shows that part of the drop belongs to the problem: even with perfect knowledge of each patient only 89.7% of test patients can be cured. (In the earlier draft a family of 19 hand-tuned rules served as a proxy for this ceiling; it found 87.0%, a lower bound that value iteration now replaces with a principled one.) Double Q-learning is best (82.8%), 7 points from the ceiling, and again more stable than Q-learning. It is significantly better than A2C (Holm-adjusted p = 0.002); its margins over Double DQN, DQN and REINFORCE are large (13–20 points) but, with three seeds, only borderline significant (adjusted p = 0.06–0.16).</p>
+<p>The deep agents reused hyperparameters tuned on E1 and fall to about 70% cure with about 30% toxicity: their tuned settings did not transfer to the harder population. They cure faster and use less drug than the tabular agents but cross the toxicity limit far more often, i.e. they have learned a dosing intensity that suits the average patient and fail on the most sensitive ones. The per-patient comparison with the planner (McNemar, all p &lt; 10<sup>−4</sup>) confirms that the remaining gap consists of curable patients that the agents lose.</p>
+<figure class="half"><img src="../figures/reward_ablation.png" alt="Reward ablation" style="width:60%"></figure>
+<div class="caption"><b>Figure 5.</b> Reward ablation in E2: A2C trained with toxicity penalty 3, 10 (default) and 30, evaluated on the same test patients.</div>
+<p><b>Reward ablation.</b> If the deep agents are poisoning patients, is the toxicity penalty simply too small? We retrained A2C on E2 with penalties of 3 and 30 instead of 10 (Figure 5). Toxicity stayed at 28.8%, 28.6% and 30.6% respectively and cure at 70.2%, 70.1% and 67.8%. A tenfold change of the penalty does not change behaviour, so the failures are not a reward-design problem. They come from the agent's inability to tell a sensitive patient from an average one in time. This is a useful negative result: it points to state information and function approximation, not to the reward, as the lever to improve.</p>
+
+<h3>5.7 Experiment E3: partial observation and agent state</h3>
+<table>
+<tr><th>Policy</th><th>Agent state</th><th class="n">Cure %</th><th class="n">Toxicity %</th><th class="n">Days to cure</th><th class="n">Return</th></tr>
+<tr class="ref"><td>DP planner</td><td>true state, known patient</td><td class="n">89.7</td><td class="n">0.0</td><td class="n">30.0</td><td class="n">10.22</td></tr>
+<tr><td>Threshold rule</td><td>noisy blood count</td><td class="n">60.7</td><td class="n">1.3</td><td class="n">49.1</td><td class="n">5.70</td></tr>
+<tr class="best"><td>Q-learning</td><td>S = O (discretised)</td><td class="n">74.7 ± 1.0</td><td class="n">19.6 ± 1.0</td><td class="n">37.8</td><td class="n">6.82</td></tr>
+<tr><td>Double DQN</td><td>S = O</td><td class="n">71.4 ± 3.1</td><td class="n">27.7 ± 2.9</td><td class="n">37.2</td><td class="n">5.76</td></tr>
+<tr><td>Double Q-learning</td><td>S = O (discretised)</td><td class="n">69.3 ± 0.3</td><td class="n">23.6 ± 1.3</td><td class="n">39.6</td><td class="n">5.83</td></tr>
+<tr><td>A2C</td><td>S = u(S, A, O): dose trace</td><td class="n">68.9 ± 0.7</td><td class="n">27.1 ± 1.6</td><td class="n">43.8</td><td class="n">5.53</td></tr>
+<tr><td>A2C</td><td>last 7 observations</td><td class="n">66.7 ± 5.7</td><td class="n">32.2 ± 6.4</td><td class="n">37.2</td><td class="n">4.88</td></tr>
+<tr><td>A2C</td><td>S = O</td><td class="n">57.8 ± 7.4</td><td class="n">37.8 ± 13.1</td><td class="n">42.0</td><td class="n">3.28</td></tr>
+<tr><td>Double DQN</td><td>S = u(S, A, O): dose trace</td><td class="n">53.7 ± 9.2</td><td class="n">46.1 ± 9.5</td><td class="n">29.9</td><td class="n">1.94</td></tr>
+<caption class="caption"><b>Table 3.</b> E3: the same patients as E2, but weekly noisy scans, noisy blood counts and no drug measurement. 3 seeds.</caption>
+</table>
+<p>E3 uses the same patients as E2; only what the agent observes changes. The planner, which sees everything, still cures 89.7%, so every point lost relative to E2 is caused by missing information. Q-learning loses only 5 points (79.9% → 74.7%) and is the best E3 agent. Its coarse grid already averages away much of the observation noise, and the previous dose in the observation is a good proxy for the hidden drug, whose half-life is only ln 2/γ ≈ 1.4 days.</p>
+<p><b>Agent state matters, but interacts with the learner.</b> For A2C the plain observation is clearly insufficient: 57.8% cure, 37.8% toxicity and a 13-point spread between seeds. Stacking the last 7 observations, the truncated history of Lecture 1, raises cure to 66.7%. The hand-designed state update does better still with far fewer inputs: adding the decaying dose trace (an estimate of the hidden drug level) and the blood-count trend raises cure to 68.9% and collapses the spread across seeds to under 2 points (68.3–69.7%). A compact state that summarises exactly the information the observation lost is more useful than a long raw history. The same dose-trace state, however, <i>hurt</i> Double DQN (71.4% → 53.7%) with unchanged hyperparameters. It learned to dose more aggressively (30 days to cure, 46% toxicity), suggesting that the extra inputs interacted badly with the E1-tuned learning rate and exploration schedule. Agent-state design and algorithm settings have to be chosen together.</p>
+
+<h3>5.8 What the agents learned</h3>
+<figure><img src="../figures/E1_trajectories.png" alt="Trajectories"></figure>
+<div class="caption"><b>Figure 6a.</b> One E1 test patient under six policies: tumour (log scale), healthy cells and daily dose. The weekly protocol poisons this patient on day 17; the threshold rule is safe but does not finish; the learned agents cure the patient in 42–44 days.</div>
+<p>Independently of the algorithm, the learned agents converge on the same structure (Figure 6a): (1) <i>induction</i> — two to four days of high dose while healthy cells are still near normal; (2) <i>maintenance</i> — mostly the low dose, which holds healthy cells in a narrow band just above the limit (about 0.55–0.6) while the tumour keeps shrinking on the log scale; (3) <i>rescue pauses</i> when the blood count approaches the limit. On the E1 test patients the agents give no drug on 36–39% of days, the low dose on 42–54% and the high dose on only 8–20%. This resembles an intensive start followed by low-dose, frequent maintenance — the metronomic idea [7] — driven by the patient's response rather than a calendar, as in adaptive therapy [8].</p>
+<figure><img src="../figures/E1_policy_map.png" alt="Policy maps" style="width:80%;margin:0 auto"></figure>
+<div class="caption"><b>Figure 6b.</b> Greedy dose at day 30 as a function of tumour size and healthy cells, for three drug levels: DP on the nominal (average) patient vs. learned E1 agents (seed 0). For tabular agents, unvisited cells show as dose 0.</div>
+<p>The policy maps (Figure 6b) show the difference between knowing the patient and learning for a population. For the nominal patient the DP planner gives the high dose almost everywhere and stops only at the toxicity limit when drug is already in the body: this particular patient tolerates aggressive treatment. The learned Double DQN policy instead uses a clean, state-dependent threshold surface: high dose only when healthy cells are well above the limit, with the threshold rising as the tumour shrinks and as drug accumulates, and the low dose in a band below it. This is a hedge: a policy that must work for every patient without knowing their sensitivity has to stay further from the limit than the optimal policy for any single patient. Q-learning and Dyna-Q are defined only in the cells their training visited, while A2C's greedy map is speckled because its underlying policy is close to uniform between two doses (Section 5.5).</p>
+
+<h2>6. Discussion</h2>
+<p><b>Adaptivity matters more than the algorithm.</b> The largest effect in every experiment is the step from a fixed calendar to any state-dependent policy: up to +33 cure points in E1, +26 in E2 and +14 in E3 over the best baseline. A calendar cannot know whether this patient's healthy cells are more sensitive than average; a policy driven by the blood count can. This agrees with Eastman et al. [6]. The threshold rule shows that even a crude adaptive rule removes toxicity; learning adds speed by knowing when it is safe to push.</p>
+<p><b>How close to optimal?</b> The DP planner turns "good" into a measurable gap. In E1 the best agents are within 2 points of a planner that knows each patient's parameters; in E2 the gap grows to 7 points for the best agent and about 20 for the deep agents. Because the planner cures every patient that any agent cures, this gap is exactly the set of curable patients lost — mostly to toxicity — and it is the price of having to learn one policy for a population without knowing the individual. Closing it requires information about the patient (the agent state), not a different reward.</p>
+<p><b>The course's theory is visible in the data.</b> The double estimator reduced the measured overestimation of Q-learning and of DQN, and with it the seed-to-seed instability that produced the worst runs (Lectures 6 and 10). On-policy Sarsa and Expected Sarsa were more cautious and more consistent than off-policy Q-learning near the dangerous region. Planning with a learned model (Dyna-Q) cut the number of real samples about fourfold (Lecture 8). REINFORCE showed the slow, low-risk behaviour of high-variance Monte-Carlo gradients, and A2C the bias-variance trade of bootstrapping: much faster early learning, worse final policy (Lecture 9).</p>
+<p><b>Tabular vs. deep.</b> With a four- or five-dimensional observation, a 1,728-cell grid was accurate enough, and the tabular methods were the most reliable family in every experiment. Function approximation learned faster per sample but depended on hyperparameters that did not transfer from E1 to E2/E3. This matches the general fragility of deep RL comparisons [22]: with a single seed, our E1 DQN could have been reported at anywhere between 85% and 99% cure.</p>
+<p><b>Comparison with the earlier draft.</b> An earlier version of this project used PPO, which reached 86.8% cure in E2. In the current, course-only study the best E2 agent (Double Q-learning, 82.8%) comes within 4 points of that, using a tabular method and a fraction of the engineering, and the DP planner now gives a principled ceiling instead of a heuristic one.</p>
+
+<h3>Limitations</h3>
+<ol>
+<li><b>Simplified, uncalibrated model.</b> The three-equation model omits the immune system, drug resistance, cell-cycle effects and detailed pharmacokinetics [1, 2]; its parameters were not fitted to patients. The numbers must not be read as clinical advice.</li>
+<li><b>Simulator access.</b> Agents trained on hundreds of thousands of simulated treatment days. A clinical system would have to learn mostly offline from historical records [3], with very different safety requirements.</li>
+<li><b>Seeds and budget.</b> Three seeds per agent keep the experiments within a laptop budget but leave many differences between the top agents statistically unresolved; deep agents were trained for only 200,000–300,000 steps.</li>
+<li><b>Tuning scope.</b> Tuning used one seed per trial and a short budget, on E1 only; DQN-family and A2C results in E2/E3 measure transfer, not each method's best possible performance.</li>
+<li><b>Toxicity as a hard stop and three dose levels.</b> Clinically a dose would be delayed or reduced instead, and continuous doses could give finer control.</li>
+<li><b>The DP planner is approximate.</b> Grid discretisation and interpolation make it near-optimal rather than exactly optimal, but it never cured fewer patients than any agent.</li>
+</ol>
+
+<h2>7. Conclusion</h2>
+<p>We formulated chemotherapy dosing as an MDP over a tumour–healthy-cell–drug ODE model with patient-to-patient variability, and compared nine learning methods from the course with five fixed protocols and a dynamic-programming planner on held-out patients. The main findings:</p>
+<ol>
+<li><b>Adaptive policies clearly beat fixed protocols and approach the optimum.</b> Expected Sarsa cured 97.8% of E1 test patients with 1.0% toxicity, against 61% cure and 39% toxicity for a weekly protocol and 99.7% for a planner that knows each patient.</li>
+<li><b>Tabular TD control was the most reliable family</b>, and its best members were the ones the course motivates: on-policy (Expected) Sarsa for caution and Double Q-learning for unbiased values. Double Q-learning was best in E2 (82.8% of an achievable 89.7%).</li>
+<li><b>Course theory was measurable.</b> Q-learning and DQN overestimate their values and double estimators reduce this, Dyna-Q needs about four times fewer samples, and REINFORCE trades speed for safety.</li>
+<li><b>Information, not reward, limits performance.</b> Changing the toxicity penalty tenfold did not change toxicity, while a designed agent state raised A2C's cure rate by 11 points under partial observation and made it far more consistent across seeds.</li>
+</ol>
+<p>The main contributions are a reproducible environment and pipeline with disjoint train/validation/test patients, a multi-seed comparison of the course's control algorithms against a per-patient DP optimum, direct measurements of overestimation bias and planning efficiency, and an agent-state study under clinic-like observation. Natural next steps are re-tuning the deep agents per experiment, learned agent states, continuous doses, and a calibrated model with drug resistance, where the trade-off between cure and resistance becomes central.</p>
+
+<h2>References</h2>
+<ol class="refs">
+<li>L. G. de Pillis and A. Radunskaya. A mathematical tumor model with immune resistance and drug therapy: an optimal control approach. <i>Journal of Theoretical Medicine</i>, 3:79–100, 2001.</li>
+<li>L. G. de Pillis and A. Radunskaya. The dynamics of an optimally controlled tumor model: a case study. <i>Mathematical and Computer Modelling</i>, 37(11):1221–1244, 2003.</li>
+<li>Y. Zhao, M. R. Kosorok and D. Zeng. Reinforcement learning design for cancer clinical trials. <i>Statistics in Medicine</i>, 28(26):3294–3315, 2009.</li>
+<li>R. Padmanabhan, N. Meskin and W. M. Haddad. Reinforcement learning-based control of drug dosing for cancer chemotherapy treatment. <i>Mathematical Biosciences</i>, 293:11–20, 2017.</li>
+<li>H. Mashayekhi, M. Nazari, F. Jafarinejad and N. Meskin. Deep reinforcement learning-based control of chemo-drug dose in cancer treatment. <i>Computer Methods and Programs in Biomedicine</i>, 243:107884, 2024.</li>
+<li>B. Eastman, M. Przedborski and M. Kohandel. Reinforcement learning derived chemotherapeutic schedules for robust patient-specific therapy. <i>Scientific Reports</i>, 11:17882, 2021.</li>
+<li>D. Hanahan, G. Bergers and E. Bergsland. Less is more, regularly: metronomic dosing of cytotoxic drugs can target tumor angiogenesis in mice. <i>Journal of Clinical Investigation</i>, 105(8):1045–1047, 2000.</li>
+<li>R. A. Gatenby, A. S. Silva, R. J. Gillies and B. R. Frieden. Adaptive therapy. <i>Cancer Research</i>, 69(11):4894–4903, 2009.</li>
+<li>R. S. Sutton and A. G. Barto. <i>Reinforcement Learning: An Introduction</i>, 2nd ed. MIT Press, 2018.</li>
+<li>H. van Hasselt, D. Borsa and M. Hessel. Reinforcement Learning lecture series (Lectures 1–3, 5–10, 14). DeepMind / University College London, 2021.</li>
+<li>R. S. Sutton. Learning to predict by the methods of temporal differences. <i>Machine Learning</i>, 3:9–44, 1988.</li>
+<li>C. J. C. H. Watkins and P. Dayan. Q-learning. <i>Machine Learning</i>, 8:279–292, 1992.</li>
+<li>G. A. Rummery and M. Niranjan. On-line Q-learning using connectionist systems. Technical Report CUED/F-INFENG/TR 166, Cambridge University, 1994.</li>
+<li>H. van Seijen, H. van Hasselt, S. Whiteson and M. Wiering. A theoretical and empirical analysis of Expected Sarsa. <i>IEEE ADPRL</i>, 2009.</li>
+<li>H. van Hasselt. Double Q-learning. <i>Advances in Neural Information Processing Systems 23</i>, 2010.</li>
+<li>R. S. Sutton. Integrated architectures for learning, planning, and reacting based on approximating dynamic programming. <i>ICML</i>, 1990.</li>
+<li>V. Mnih et al. Human-level control through deep reinforcement learning. <i>Nature</i>, 518:529–533, 2015.</li>
+<li>H. van Hasselt, A. Guez and D. Silver. Deep reinforcement learning with double Q-learning. <i>AAAI</i>, 2016.</li>
+<li>R. J. Williams. Simple statistical gradient-following algorithms for connectionist reinforcement learning. <i>Machine Learning</i>, 8:229–256, 1992.</li>
+<li>V. Mnih et al. Asynchronous methods for deep reinforcement learning. <i>ICML</i>, 2016.</li>
+<li>L. P. Kaelbling, M. L. Littman and A. R. Cassandra. Planning and acting in partially observable stochastic domains. <i>Artificial Intelligence</i>, 101:99–134, 1998.</li>
+<li>P. Henderson, R. Islam, P. Bachman, J. Pineau, D. Precup and D. Meger. Deep reinforcement learning that matters. <i>AAAI</i>, 2018.</li>
+<li>J. Schulman, F. Wolski, P. Dhariwal, A. Radford and O. Klimov. Proximal policy optimization algorithms. arXiv:1707.06347, 2017.</li>
+<li>A. Raffin et al. Stable-Baselines3: reliable reinforcement learning implementations. <i>Journal of Machine Learning Research</i>, 22(268):1–8, 2021.</li>
+<li>T. Akiba, S. Sano, T. Yanase, T. Ohta and M. Koyama. Optuna: a next-generation hyperparameter optimization framework. <i>KDD</i>, 2019.</li>
+</ol>
+
+<h2>Appendix A. Hyperparameters</h2>
+<table>
+<tr><th>Algorithm</th><th>Configuration used for all reported runs</th></tr>
+<tr><td>Tabular (QL, Sarsa, Exp. Sarsa, Double QL)</td><td>α = 0.1, γ = 0.99, ε 1 → 0.05 over 80% of 15,000 episodes</td></tr>
+<tr><td>Dyna-Q</td><td>as Q-learning, 10 planning updates per step, model keeps last 8 outcomes per (s, a), 3,000 episodes</td></tr>
+<tr><td>DQN and Double DQN (tuned)</td><td>lr 1.09·10<sup>−4</sup>, γ 0.99, 128-128 MLP, batch 128, exploration fraction 0.49, final ε 0.01, target update every 500 steps, train every 4 steps, replay 100k, learning starts 5k, Huber loss. Defaults: lr 5·10<sup>−4</sup>, 64-64, fraction 0.3, final ε 0.02, target update 1000</td></tr>
+<tr><td>A2C (tuned)</td><td>lr 1.56·10<sup>−4</sup>, γ 0.98, 64-64, n-step 8, λ 0.9, entropy coef. 1.1·10<sup>−4</sup>, 8 parallel patients. Defaults: lr 7·10<sup>−4</sup>, γ 0.99, λ 1.0, entropy 0.01</td></tr>
+<tr><td>REINFORCE (tuned)</td><td>lr 6.9·10<sup>−4</sup> (Adam), γ 0.98, 64-64 tanh MLPs for policy and baseline, 16 episodes per update. Default: lr 10<sup>−3</sup>, γ 0.99</td></tr>
+<tr><td>DP planner</td><td>61 × 41 × 23 grid, multilinear interpolation, γ = 0.99, one-step lookahead execution</td></tr>
+</table>
+
+<h2>Appendix B. Code and reproducibility</h2>
+<p>The code is a Git repository (github.com/HabibNajjar11/RL-project). <code>chemo_env.py</code> is the Gymnasium environment; <code>experiments.py</code> defines E1–E3 and the patient splits; <code>tabular.py</code> implements the five tabular algorithms; <code>reinforce.py</code> REINFORCE; <code>agents.py</code> Double DQN, the agent-state wrappers and model factories; <code>dp_oracle.py</code> value iteration; <code>tune.py</code>, <code>train.py</code>, <code>evaluate.py</code>, <code>analysis.py</code> and <code>plot_tuning.py</code> the pipeline. <code>pip install -r requirements.txt</code> followed by <code>bash run_all.sh</code> reproduces every table and figure (about 1 hour on a 4-core laptop, no GPU). All seeds are fixed.</p>
+
+</body>
+</html>
