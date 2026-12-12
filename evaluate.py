@@ -83,6 +83,24 @@ def summarize(per_seed):
     return pd.DataFrame(out).set_index("method")
 
 
+def hierarchical_bootstrap(per_patient, B=4000, seed=0):
+    """95% intervals for cure% and toxicity% that include BOTH sources of variation:
+    resample training seeds with replacement, then patients within each resampled seed.
+    Deterministic policies (baselines, DP) have one 'seed', so only patients are resampled."""
+    rng = np.random.default_rng(seed)
+    out = {}
+    for meth, g in per_patient.groupby("method", sort=False):
+        seeds = sorted(g.seed.unique())
+        for key, outcome in (("cure", "cure"), ("toxicity", "toxicity")):
+            M = np.stack([g[g.seed == s].sort_values("patient").outcome.eq(outcome).values for s in seeds])
+            S, P = M.shape
+            si = rng.integers(S, size=(B, S))
+            pi = rng.integers(P, size=(B, S, P))
+            vals = 100 * M[si[:, :, None], pi].mean(axis=(1, 2))
+            out[(meth, key)] = np.percentile(vals, [2.5, 97.5])
+    return out
+
+
 # ---------------------------------------------------------------- learning curves
 def read_curve(path):
     """(env steps, episode returns) from an SB3 monitor file/dir or a tabular/REINFORCE csv."""
@@ -141,7 +159,7 @@ def main():
         dp = pd.read_csv(dp_file)
         rows += [dict(method=DP_NAME, seed=0, **r) for r in dp.to_dict("records")]
 
-    paths = sorted(glob.glob(f"models/{exp}/*_s*.zip") + glob.glob(f"models/{exp}/*_s*.npy")
+    paths = sorted(glob.glob(f"models/{exp}/*_s*.zip") + glob.glob(f"models/{exp}/*_s*.npz")
                    + glob.glob(f"models/{exp}/*_s*.pt"))
     with Pool(ap.parse_args().workers) as pool:
         for label, seed, runs in pool.imap(eval_model, [(exp, p) for p in paths]):
@@ -158,12 +176,21 @@ def main():
                 .apply(seed_metrics, include_groups=False).reset_index())
     per_seed.to_csv(f"results/{exp}_per_seed.csv", index=False)
     agg = summarize(per_seed)
+    boot = hierarchical_bootstrap(per_patient)
+    for k in ("cure", "toxicity"):
+        agg[f"{k}_lo"] = [boot[(m, k)][0] for m in agg.index]
+        agg[f"{k}_hi"] = [boot[(m, k)][1] for m in agg.index]
     agg.to_csv(f"results/{exp}_summary.csv")
+    # per-seed table of the learned agents (cure% / toxicity% on the 300 test patients, every seed)
+    learned = per_seed[per_seed.method.isin([m for m in agg.index if agg.loc[m, "n_seeds"] > 1])]
+    (learned.pivot(index="method", columns="seed", values="cure").round(1)
+     .join(learned.pivot(index="method", columns="seed", values="toxicity").round(1), lsuffix="_cure",
+           rsuffix="_tox")).to_csv(f"results/{exp}_seed_table.csv")
 
-    print(f"\n{exp}  method                      cure%            tox%      days   drug  return")
+    print(f"\n{exp}  method                      cure% [95% CI]       tox% [95% CI]       days   drug  return")
     for meth, r in agg.iterrows():
-        ci = lambda k: f"±{r[k + '_ci95']:4.1f}" if r.n_seeds > 1 else "     "
-        print(f"   {meth:26s} {r.cure_mean:5.1f}{ci('cure')}  {r.toxicity_mean:5.1f}{ci('toxicity')}  "
+        ci = lambda k: f"[{r[k + '_lo']:4.1f},{r[k + '_hi']:5.1f}]"
+        print(f"   {meth:26s} {r.cure_mean:5.1f} {ci('cure')}  {r.toxicity_mean:5.1f} {ci('toxicity')}  "
               f"{r.days_to_cure_mean:5.1f}  {r.drug_mean:5.1f}  {r.ret_mean:6.2f}")
 
     # ---------- Figure: outcome bars (mean ± 95% CI over seeds) ----------
@@ -171,15 +198,16 @@ def main():
     fig, ax = plt.subplots(figsize=(max(10, 0.62 * len(show)), 4.6))
     x = np.arange(len(show))
     a = agg.loc[show]
-    ax.bar(x - 0.2, a.cure_mean, 0.4, yerr=a.cure_ci95.fillna(0), capsize=2, label="cured %", color="#27ae60")
-    ax.bar(x + 0.2, a.toxicity_mean, 0.4, yerr=a.toxicity_ci95.fillna(0), capsize=2, label="toxicity %",
+    err = lambda k: np.vstack([a[f"{k}_mean"] - a[f"{k}_lo"], a[f"{k}_hi"] - a[f"{k}_mean"]]).clip(0)
+    ax.bar(x - 0.2, a.cure_mean, 0.4, yerr=err("cure"), capsize=2, label="cured %", color="#27ae60")
+    ax.bar(x + 0.2, a.toxicity_mean, 0.4, yerr=err("toxicity"), capsize=2, label="toxicity %",
            color="#c0392b")
     ax.set_xticks(x, [s.replace(" (known patient)", "\n(known patient)") for s in show], rotation=35,
                   ha="right", fontsize=9)
     ax.set_ylim(0, 105)
     ax.set_ylabel("% of 300 test patients")
     var = int(100 * EXPERIMENTS[exp]["patient_variability"])
-    ax.set_title(f"{exp}: outcomes on unseen test patients (±{var}% parameters); error bars = 95% CI over 5 seeds")
+    ax.set_title(f"{exp}: outcomes on unseen test patients (±{var}% parameters); error bars = 95% bootstrap CI (seeds x patients)")
     ax.legend()
     ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()
@@ -196,7 +224,7 @@ def main():
         axes[0, j].axhline(1e-3, ls="--", c="gray", lw=0.8)
         axes[0, j].set_title(f"{name}\n({tr['outcome']}, day {tr['days']})", fontsize=10)
         axes[1, j].plot(days, tr["N"], color="#2471a3")
-        axes[1, j].axhline(0.5, ls="--", c="gray", lw=0.8)
+        axes[1, j].axhline(make_env(EXPERIMENTS[exp]).unwrapped.N_min, ls="--", c="gray", lw=0.8)
         axes[2, j].bar(days[1:], tr["dose"], color="#7d3c98", width=0.9)
         axes[2, j].set_xlabel("day")
     axes[0, 0].set_ylabel("tumor T (log)")
@@ -208,6 +236,10 @@ def main():
 
     # ---------- Figure: learning curves ----------
     grid = curves(exp)
+    if not grid:  # raw training logs are not shipped with the repository: keep the existing figure
+        print("no training logs found -> learning-curve figure left unchanged")
+        print("figures saved")
+        return
     deep = [l for l in ["A2C", "A2C-hist", "A2C-trace", "REINFORCE", "DQN", "DQN-default", "DDQN",
                         "DDQN-n3", "DDQN-hist", "DDQN-trace"] if l in grid]
     tab = [l for l in TABULAR if l in grid]

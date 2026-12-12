@@ -10,9 +10,12 @@ Model (all quantities normalized):
     dN/dt = r_N * N * (1 - N)   - a_N * (1 - exp(-C)) * N
     dC/dt = u                   - gamma * C
 
-The agent picks a daily dose u from a discrete set. The episode ends when
+The agent picks a daily dose u from a discrete set. The episode TERMINATES when
 the tumor is eradicated (cure), normal cells fall below a toxicity threshold
-(treatment failure), or the horizon is reached.
+(treatment failure), or the 90-day treatment course ends (timeout, with a penalty
+for the residual tumor). All three are terminal task outcomes (terminated=True);
+the environment never returns truncated=True, so no learner bootstraps past day 90.
+If toxicity and cure happen on the same day, toxicity wins.
 
 Two observation modes:
   * full (default):  [log10(T)/3, N, C, t/H]  -- the true state
@@ -72,6 +75,7 @@ class ChemoEnv(gym.Env):
         self.scan_noise = scan_noise
         self.blood_noise = blood_noise
         self.partial = scan_every > 1 or hide_drug
+        self.obs_layout = "partial" if self.partial else "full"
 
         self.action_space = spaces.Discrete(len(self.doses))
         if self.partial:
@@ -162,9 +166,21 @@ class ChemoEnv(gym.Env):
         elif T < self.cure_level:
             reward += self.cure_bonus
             terminated, outcome = True, "cure"
-        truncated = self.t >= self.horizon and not terminated
-        if truncated:
-            outcome = "timeout"
+        elif self.t >= self.horizon:
+            # The 90-day course is part of the task (time is in the state and the residual
+            # tumour is penalized), so reaching it is a TERMINAL outcome, not a time-limit
+            # truncation: no learner may bootstrap a value beyond day 90.
             reward -= 3.0 * max(np.log10(T) + 3.0, 0)  # penalize residual tumor
+            terminated, outcome = True, "timeout"
+        truncated = False  # the environment never truncates
         info = {"T": T, "N": N, "C": C, "dose": u, "outcome": outcome}
         return self._obs(), float(reward), terminated, truncated, info
+
+
+def make_chemo_env(model="simple", **kwargs):
+    """Environment factory: model="simple" -> ChemoEnv (E1-E3), model="pillis" -> the published
+    de Pillis & Radunskaya model of experiment E4 (pillis_env.py)."""
+    if model == "pillis":
+        from pillis_env import PillisEnv
+        return PillisEnv(**kwargs)
+    return ChemoEnv(**kwargs)

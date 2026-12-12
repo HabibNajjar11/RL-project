@@ -1,0 +1,30 @@
+{
+  "algo": "REINFORCE",
+  "label": "REINFORCE-default",
+  "exp": "E1",
+  "seed": 4,
+  "steps": 200000,
+  "config": {
+    "learning_rate": 0.001,
+    "gamma": 0.99,
+    "batch_episodes": 16,
+    "net": "small"
+  },
+  "config_file": null,
+  "env_kwargs": {
+    "patient_variability": 0.2
+  },
+  "command": "train.py --exp E1 --algo REINFORCE --name REINFORCE-default --steps 200000 --seed 4",
+  "git_commit": "b50e27d+uncommitted",
+  "versions": {
+    "python": "3.9.6",
+    "gymnasium": "1.1.1",
+    "stable-baselines3": "2.7.1",
+    "torch": "2.8.0",
+    "numpy": "2.0.2",
+    "scipy": "1.13.1",
+    "pandas": "2.3.3",
+    "optuna": "5.0.0"
+  },
+  "finished": "2026-12-12T13:44:20+00:00"
+}

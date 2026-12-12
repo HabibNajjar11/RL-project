@@ -8,6 +8,9 @@ EXPERIMENTS = {
     # E3: wide variability AND clinic-like partial observation:
     #     tumor scanned weekly with noise, noisy daily blood count, drug level hidden
     "E3": dict(patient_variability=0.4, scan_every=7, scan_noise=0.1, blood_noise=0.02, hide_drug=True),
+    # E4: published benchmark model (de Pillis & Radunskaya 2003 / Padmanabhan et al. 2017 /
+    #     DTR-Bench AhnChemoEnv), full state, every parameter +-10% (see pillis_env.py)
+    "E4": dict(model="pillis", patient_variability=0.1),
 }
 HIST = 7  # days of observation history stacked for the "-hist" agents
 

@@ -1,0 +1,6 @@
+{
+  "learning_rate": 0.0006042851578845063,
+  "gamma": 0.98,
+  "net": "medium",
+  "batch_episodes": 16
+}

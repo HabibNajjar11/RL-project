@@ -1,0 +1,31 @@
+{
+  "algo": "REINFORCE",
+  "label": "REINFORCE",
+  "exp": "E4",
+  "seed": 2,
+  "steps": 300000,
+  "config": {
+    "learning_rate": 0.0006042851578845063,
+    "gamma": 0.98,
+    "batch_episodes": 16,
+    "net": "medium"
+  },
+  "config_file": "tuning/best_REINFORCE_E1.json",
+  "env_kwargs": {
+    "model": "pillis",
+    "patient_variability": 0.1
+  },
+  "command": "train.py --exp E4 --algo REINFORCE --steps 300000 --seed 2 --config tuning/best_REINFORCE_E1.json",
+  "git_commit": "b50e27d+uncommitted",
+  "versions": {
+    "python": "3.9.6",
+    "gymnasium": "1.1.1",
+    "stable-baselines3": "2.7.1",
+    "torch": "2.8.0",
+    "numpy": "2.0.2",
+    "scipy": "1.13.1",
+    "pandas": "2.3.3",
+    "optuna": "5.0.0"
+  },
+  "finished": "2026-12-12T14:18:05+00:00"
+}

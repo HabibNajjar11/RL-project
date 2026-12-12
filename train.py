@@ -5,9 +5,9 @@ labels containing 'hist' stack the last 7 observations, labels containing 'trace
 dose-trace agent-state update (see agents.py).
 
 Usage:
-    python train.py --exp E1 --algo A2C --steps 300000 --seed 0 --config tuning/best_A2C.json
-    python train.py --exp E1 --algo DDQN --n-step 3 --name DDQN-n3 --config tuning/best_DDQN.json
-    python train.py --exp E3 --algo A2C --name A2C-hist ...
+    python train.py --exp E1 --algo A2C --steps 200000 --seed 0 --config tuning/best_A2C_E1.json
+    python train.py --exp E1 --algo DDQN --steps 200000 --seed 0 --config tuning/best_DQN_E1.json
+    python train.py --exp E3 --algo A2C --name A2C-hist --config tuning/best_A2C-hist_E3.json ...
     python train.py --exp E2 --algo A2C --name A2C-tox30 --env '{"fail_penalty": 30}'   # reward ablation
     (omit --config to use the hand-picked defaults in agents.py)
 """
@@ -47,4 +47,7 @@ print(tag, json.dumps(cfg), json.dumps(env_kwargs))
 model = make_model(args.algo, cfg, args.seed, env_kwargs, monitor_dir=f"logs/{tag}", label=label)
 model.learn(total_timesteps=args.steps)
 model.save(f"models/{tag}" + (".pt" if args.algo == "REINFORCE" else ".zip"))
+from runinfo import write_runinfo
+write_runinfo(f"models/{tag}.json", algo=args.algo, label=label, exp=args.exp, seed=args.seed,
+              steps=args.steps, config=cfg, config_file=args.config, env_kwargs=env_kwargs)
 print("saved", tag)

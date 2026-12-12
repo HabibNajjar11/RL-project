@@ -1,8 +1,9 @@
 __pycache__/
 *.log
 logs/
-models/
 venv/
 prototype/
 tuning/*.db
 .DS_Store
+.pytest_cache/
+docs/demo_template.html.bak

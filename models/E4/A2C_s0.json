@@ -1,0 +1,33 @@
+{
+  "algo": "A2C",
+  "label": "A2C",
+  "exp": "E4",
+  "seed": 0,
+  "steps": 300000,
+  "config": {
+    "learning_rate": 0.0003297634794083696,
+    "n_steps": 8,
+    "gamma": 0.995,
+    "ent_coef": 0.02891659133318443,
+    "gae_lambda": 0.9,
+    "net": "small"
+  },
+  "config_file": "tuning/best_A2C_E1.json",
+  "env_kwargs": {
+    "model": "pillis",
+    "patient_variability": 0.1
+  },
+  "command": "train.py --exp E4 --algo A2C --steps 300000 --seed 0 --config tuning/best_A2C_E1.json",
+  "git_commit": "b50e27d+uncommitted",
+  "versions": {
+    "python": "3.9.6",
+    "gymnasium": "1.1.1",
+    "stable-baselines3": "2.7.1",
+    "torch": "2.8.0",
+    "numpy": "2.0.2",
+    "scipy": "1.13.1",
+    "pandas": "2.3.3",
+    "optuna": "5.0.0"
+  },
+  "finished": "2026-12-12T13:59:02+00:00"
+}

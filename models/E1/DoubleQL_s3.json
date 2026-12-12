@@ -1,0 +1,26 @@
+{
+  "algo": "DoubleQL",
+  "exp": "E1",
+  "seed": 3,
+  "episodes": 15000,
+  "config": {
+    "alpha": 0.3,
+    "gamma": 0.99,
+    "eps_end": 0.01,
+    "explore_frac": 0.5,
+    "grid": "fine"
+  },
+  "command": "tabular.py --algo DoubleQL --exp E1 --episodes 15000 --seed 3 --config tuning/best_TAB_E1.json",
+  "git_commit": "b50e27d+uncommitted",
+  "versions": {
+    "python": "3.9.6",
+    "gymnasium": "1.1.1",
+    "stable-baselines3": "2.7.1",
+    "torch": "2.8.0",
+    "numpy": "2.0.2",
+    "scipy": "1.13.1",
+    "pandas": "2.3.3",
+    "optuna": "5.0.0"
+  },
+  "finished": "2026-12-12T13:25:31+00:00"
+}

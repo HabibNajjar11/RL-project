@@ -1,0 +1,34 @@
+{
+  "algo": "DDQN",
+  "label": "DDQN",
+  "exp": "E2",
+  "seed": 4,
+  "steps": 300000,
+  "config": {
+    "learning_rate": 0.00014871451978770573,
+    "batch_size": 256,
+    "gamma": 0.98,
+    "exploration_fraction": 0.48649556923884596,
+    "exploration_final_eps": 0.05,
+    "target_update_interval": 5000,
+    "train_freq": 2,
+    "net": "small"
+  },
+  "config_file": "tuning/best_DQN_E2.json",
+  "env_kwargs": {
+    "patient_variability": 0.4
+  },
+  "command": "train.py --exp E2 --algo DDQN --steps 300000 --seed 4 --config tuning/best_DQN_E2.json",
+  "git_commit": "b50e27d+uncommitted",
+  "versions": {
+    "python": "3.9.6",
+    "gymnasium": "1.1.1",
+    "stable-baselines3": "2.7.1",
+    "torch": "2.8.0",
+    "numpy": "2.0.2",
+    "scipy": "1.13.1",
+    "pandas": "2.3.3",
+    "optuna": "5.0.0"
+  },
+  "finished": "2026-12-12T13:42:50+00:00"
+}

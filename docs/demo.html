@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chemo Dosing Demo</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1b2631; --muted:#5d6d7e; --line:#d5d8dc; --accent:#1f618d;
+          --tumor:#c0392b; --healthy:#2471a3; --dose:#7d3c98; --good:#1e8449; --bad:#b03a2e; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg:#14181d; --card:#1d232a; --ink:#e8ecef; --muted:#9aa7b3; --line:#34404b; --accent:#5dade2;
+    --tumor:#ec7063; --healthy:#5dade2; --dose:#bb8fce; --good:#58d68d; --bad:#ec7063; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: var(--bg); color: var(--ink); }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 16px 40px; }
+  h1 { font-size: 24px; margin: 4px 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 14px; font-size: 14px; line-height: 1.45; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--card);
+         border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+  .bar label { font-size: 13px; color: var(--muted); }
+  select, button, input { font: inherit; font-size: 14px; }
+  select, input { padding: 5px 7px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+  button { padding: 7px 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--card);
+           color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; min-width: 0; }
+  .card h2 { font-size: 16px; margin: 0 0 6px; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .tag { font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+  .tag.cure { background: rgba(30,132,73,.15); color: var(--good); }
+  .tag.toxicity { background: rgba(176,58,46,.15); color: var(--bad); }
+  .tag.timeout, .tag.running { background: rgba(93,109,126,.15); color: var(--muted); }
+  canvas { width: 100%; height: 230px; display: block; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+  .hint { font-size: 13px; color: var(--muted); }
+  .stats { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin: 2px 0 4px; flex-wrap: wrap; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Adaptive chemotherapy dosing: you vs. the RL agent</h1>
+  <p class="sub">Every patient has hidden parameters (tumour growth, drug sensitivity of tumour and healthy cells). Each day choose a dose:
+  shrink the tumour below 10<sup>−3</sup> (<b>cure</b>) without letting healthy cells fall below 0.5 (<b>toxicity</b>), within 90 days.
+  The same ODE model as the project (<code>chemo_env.py</code>); the agent is the tabular policy learned by <b>Expected Sarsa</b> on experiment E1, embedded in this page.</p>
+
+  <div class="bar">
+    <label>Patient #</label><input id="seed" type="number" value="1" min="0" style="width:90px">
+    <label>Variability</label>
+    <select id="var"><option value="0.2">±20% (E1)</option><option value="0.4">±40% (E2)</option><option value="0">none (nominal)</option></select>
+    <button id="newPatient">Random patient</button>
+    <button id="reset" class="primary">Start / restart</button>
+    <span class="hint" id="params"></span>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2><span>You (the doctor)</span><span id="youTag" class="tag running">day 0</span></h2>
+      <div class="legend"><span><span class="sw" style="background:var(--tumor)"></span>tumour (log scale, left)</span>
+        <span><span class="sw" style="background:var(--healthy)"></span>healthy cells (right)</span>
+        <span><span class="sw" style="background:var(--dose)"></span>dose</span></div>
+      <canvas id="cYou"></canvas>
+      <div class="controls">
+        <button data-a="0">No dose</button><button data-a="1">Low (0.5)</button><button data-a="2">High (1.0)</button>
+        <button id="auto7" title="repeat your last choice for 7 days">Repeat ×7</button>
+        <span class="hint">Observed: tumour T, healthy cells N, drug C — exactly what the E1 agent sees.</span>
+      </div>
+      <div class="stats" id="youStats"></div>
+    </div>
+    <div class="card">
+      <h2><span id="cmpTitle">RL agent (Expected Sarsa)</span><span id="cmpTag" class="tag running">—</span></h2>
+      <div class="legend"><label class="hint">Show policy:</label>
+        <select id="cmpSel"><option value="agent">RL agent (Expected Sarsa)</option><option value="weekly">Weekly 3 on / 4 off</option>
+        <option value="threshold">Threshold rule (N &gt; 0.75)</option><option value="max">Max dose daily</option></select></div>
+      <canvas id="cCmp"></canvas>
+      <div class="stats" id="cmpStats"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <h2><span>The same patient under every policy</span></h2>
+    <table id="tbl"><thead><tr><th>Policy</th><th>Outcome</th><th class="n">Day</th><th class="n">Total drug</th><th class="n">Lowest N</th><th class="n">Return</th></tr></thead><tbody></tbody></table>
+    <p class="hint" style="margin:8px 0 0">Try the ±40% setting: fixed calendars poison sensitive patients, while the agent adapts its dose to the blood count.
+    Return = Σ daily log-reduction − 0.05·dose, +10 for a cure, −10 for toxicity, −3·(log<sub>10</sub>T+3) for tumour left at day 90.</p>
+  </div>
+</div>
+
+<script>
+const POLICY = {"grid":[16,12,8,4],"actions":[0,0,0,0,0,1,0,0,2,0,0,1,2,0,0,0,0,0,0,0,2,0,0,0,1,0,0,0,0,1,2,0,0,1,2,1,1,0,1,1,2,0,0,1,1,0,0,1,0,1,0,0,1,0,0,0,0,0,0,0,2,1,2,0,0,1,1,2,2,2,2,1,2,1,2,2,0,0,2,0,2,2,1,1,1,2,2,0,1,0,0,0,0,2,0,0,0,2,2,1,2,2,1,2,0,2,2,1,1,1,0,0,1,1,1,0,2,1,2,0,0,2,0,0,0,0,0,0,1,2,2,0,0,1,1,2,1,1,2,0,0,1,0,1,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,2,0,0,2,2,0,0,1,0,0,0,2,2,0,0,2,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,1,2,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,2,0,0,0,0,0,0,2,2,2,1,1,1,1,2,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,0,1,0,0,2,1,1,1,2,1,1,2,2,2,0,2,0,2,0,1,1,1,0,1,0,1,0,2,1,0,0,0,1,1,0,2,2,2,2,1,2,2,1,2,2,0,1,2,1,2,0,1,1,1,0,1,1,1,0,0,1,0,0,0,0,0,0,0,2,2,1,2,2,1,0,2,2,0,0,0,2,1,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,2,2,0,2,0,0,0,2,0,0,0,1,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,0,0,1,2,0,0,0,0,0,0,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1,0,0,1,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,1,0,0,1,0,1,2,1,0,0,1,0,1,1,1,1,1,1,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,2,2,1,2,2,1,1,2,2,2,0,2,0,0,0,1,1,0,0,1,1,1,0,1,0,2,0,0,0,0,0,2,2,1,1,2,2,2,1,2,2,2,0,2,1,2,0,2,1,1,0,1,1,2,0,0,1,2,1,0,0,0,0,1,2,2,1,2,1,2,0,1,2,0,0,1,2,0,0,0,2,2,0,0,1,0,2,0,0,1,0,0,0,0,0,2,2,1,1,0,2,0,0,0,0,0,0,1,1,2,0,0,2,0,0,0,2,0,0,0,0,0,0,0,0,0,0,1,2,1,1,0,1,0,0,0,2,0,0,0,0,0,0,0,1,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,1,1,0,2,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,1,2,1,2,1,1,1,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,2,1,2,2,2,2,1,2,1,2,1,1,0,1,0,1,0,1,0,0,0,0,1,1,0,0,0,0,1,0,0,0,2,1,2,2,1,2,1,2,2,2,0,1,0,2,0,1,0,1,0,0,1,0,0,1,1,0,0,0,0,0,0,2,2,2,2,0,1,1,0,1,2,2,0,1,1,2,2,0,2,2,0,0,2,1,0,0,0,0,0,0,0,0,0,2,2,1,1,2,2,0,0,0,1,0,0,1,1,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,0,2,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,1,0,2,1,1,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,1,0,0,2,0,0,1,1,0,0,0,0,0,0,2,0,0,1,2,2,1,1,1,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,2,0,2,2,1,1,1,1,1,1,1,1,2,0,1,1,0,0,0,0,0,0,0,0,1,0,0,0,2,0,2,1,0,0,1,2,1,1,2,2,1,0,2,1,1,0,1,1,1,0,1,1,0,0,1,0,1,0,0,1,0,0,0,0,0,0,1,2,2,1,2,2,2,0,2,2,1,0,2,1,2,0,2,1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,2,1,1,0,2,2,2,0,0,1,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,2,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,2,0,0,0,1,1,1,1,1,1,1,0,1,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,1,1,0,0,2,1,2,1,1,1,1,2,1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,1,1,0,0,2,2,1,2,2,2,2,2,1,2,1,0,1,0,0,0,1,1,0,0,0,1,2,0,0,0,0,0,0,2,0,0,2,2,0,0,2,2,0,0,2,2,2,0,2,1,0,0,2,1,0,0,2,1,0,0,1,0,0,0,0,0,0,0,2,2,0,1,2,2,0,0,2,1,1,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,0,1,1,2,0,0,2,1,0,0,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,1,0,1,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1,0,0,1,1,0,1,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1,0,0,2,2,1,2,2,2,1,1,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,2,0,0,2,1,2,1,2,1,1,0,2,1,1,0,1,1,2,0,0,0,0,0,0,1,0,0,0,2,0,0,0,0,0,0,2,2,2,2,2,2,0,1,2,2,0,0,1,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,1,1,2,2,1,0,1,1,2,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,1,1,1,0,0,0,2,2,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,2,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,1,2,1,1,1,1,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,1,0,0,0,2,0,0,1,2,2,1,1,1,1,0,0,1,1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,2,1,2,1,2,1,2,1,1,2,2,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,2,1,2,0,2,2,1,1,2,2,1,0,1,1,0,0,1,0,0,0,0,1,0,0,0,2,0,0,0,0,0,0,1,2,2,0,1,2,1,0,1,2,2,0,1,1,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,2,2,2,1,2,2,1,1,1,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,2,1,1,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,2,2,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,0,0,1,1,2,1,1,1,1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,2,1,2,2,2,1,1,0,1,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,1,0,2,2,0,0,1,2,0,0,1,1,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,2,2,2,0,2,2,1,0,2,0,0,0,0,2,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1,1,0,2,1,0,0,2,1,0,0,1,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,1,1,0,2,0,0,2,2,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,2,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,2,0,0,2,0,0,0,0,0,2,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,2,0,0,0,0,0,0,1,1,2,0,1,1,1,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,2,2,2,0,1,1,1,1,2,2,0,0,1,1,0,0,1,0,0,0,0,2,0,0,0,0,0,0,1,0,0,0,2,1,1,1,2,1,1,0,2,1,0,0,0,2,0,0,1,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,2,2,0,1,2,1,0,0,2,2,0,0,1,1,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,1,1,1,0,1,0,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,1,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,2,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,1,0,0,0,0,0,0,2,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,2,0,0,0,1,1,0,0,1,1,0,0,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,2,1,0,1,2,0,0,2,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,1,2,1,0,2,1,0,0,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,1,1,2,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,1,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,2,0,0,2,1,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,2,0,0,0,1,1,0,0,2,2,0,0,2,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,2,1,0,0,2,0,0,0,1,2,0,0,1,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,2,2,0,1,2,0,0,0,2,0,0,0,1,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,2,1,1,1,2,0,0,0,0,0,0,1,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,1,1,1,2,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,1,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,1,2,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,1,0,0,1,2,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,2,0,0,0,0,0,0,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]};   // {grid:[nT,nN,nC,nt], actions:[...] flat greedy actions}
+const BASE = {rT:0.10, rN:0.30, aT:0.50, aN:0.25, g:0.50}, DOSES=[0,0.5,1.0], H=90;
+
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function patient(seed, v){ const r=mulberry(seed*9973+17); const p={...BASE};
+  for (const k of ["rT","aT","aN","rN"]) p[k]*= 1 - v + 2*v*r(); return p; }
+function deriv(y,u,p){ const [T,N,C]=y, kill=1-Math.exp(-C);
+  return [p.rT*T*(1-T)-p.aT*kill*T, p.rN*N*(1-N)-p.aN*kill*N, u-p.g*C]; }
+function day(y,u,p){ const h=1/20; for(let i=0;i<20;i++){ const k1=deriv(y,u,p),
+  k2=deriv(y.map((v,j)=>v+.5*h*k1[j]),u,p), k3=deriv(y.map((v,j)=>v+.5*h*k2[j]),u,p), k4=deriv(y.map((v,j)=>v+h*k3[j]),u,p);
+  y=y.map((v,j)=>v+h/6*(k1[j]+2*k2[j]+2*k3[j]+k4[j])); y[0]=Math.max(y[0],1e-12);} return y; }
+
+class Episode { constructor(p){ this.p=p; this.y=[0.3,1,0]; this.t=0; this.T=[0.3]; this.N=[1]; this.C=[0]; this.d=[]; this.ret=0; this.out=null; }
+  step(a){ if(this.out) return; const u=DOSES[a], Tp=this.y[0]; this.y=day(this.y,u,this.p); this.t++;
+    const [T,N,C]=this.y; let r=Math.log10(Tp)-Math.log10(T)-0.05*u;
+    if(N<0.5){r-=10;this.out="toxicity";} else if(T<1e-3){r+=10;this.out="cure";}
+    else if(this.t>=H){r-=3*Math.max(Math.log10(T)+3,0);this.out="timeout";}
+    this.ret+=r; this.T.push(T); this.N.push(N); this.C.push(C); this.d.push(u); }
+  obs(){ return [Math.log10(Math.max(this.y[0],1e-12))/3, this.y[1], this.y[2], this.t/H]; } }
+
+function inner(lo,hi,n){ const e=[]; for(let i=1;i<n;i++) e.push(lo+(hi-lo)*i/n); return e; }
+const [nT,nN,nC,nt]=POLICY.grid, EDGES=[inner(-1,0,nT),inner(0.5,1,nN),inner(0,2,nC),inner(0,1,nt)];
+function digitize(x,e){ let i=0; while(i<e.length && x>=e[i]) i++; return i; }
+function agentAct(o){ const c=o.map((x,i)=>digitize(x,EDGES[i])), dims=EDGES.map(e=>e.length+1);
+  let idx=0; for(let i=0;i<4;i++) idx=idx*dims[i]+c[i]; return POLICY.actions[idx]; }
+const POLICIES = { agent:(ep)=>agentAct(ep.obs()), weekly:(ep)=>(ep.t%7)<3?2:0, threshold:(ep)=>ep.y[1]>0.75?2:0, max:()=>2 };
+const NAMES = {agent:"RL agent (Expected Sarsa)", weekly:"Weekly 3 on / 4 off", threshold:"Threshold rule", max:"Max dose daily"};
+function runPolicy(p,f){ const ep=new Episode(p); while(!ep.out) ep.step(f(ep)); return ep; }
+
+function css(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function draw(cv, ep){ const dpr=window.devicePixelRatio||1, W=cv.clientWidth, Hh=cv.clientHeight;
+  cv.width=W*dpr; cv.height=Hh*dpr; const g=cv.getContext("2d"); g.scale(dpr,dpr); g.clearRect(0,0,W,Hh);
+  const L=38,R=34,Tp=8,B=22, w=W-L-R, h=Hh-Tp-B, doseH=h*0.18, mainH=h-doseH-6;
+  const x=t=>L+w*t/H, yT=v=>Tp+mainH*(0-Math.log10(Math.max(v,1e-4)))/4, yN=v=>Tp+mainH*(1-(v-0.3)/0.75);
+  g.strokeStyle=css("--line"); g.lineWidth=1; g.font="11px Arial"; g.fillStyle=css("--muted");
+  for(const e of [0,-1,-2,-3]){ const yy=yT(10**e); g.beginPath(); g.moveTo(L,yy); g.lineTo(L+w,yy); g.stroke(); g.fillText(`1e${e}`,4,yy+4); }
+  for(const n of [0.5,0.75,1.0]) g.fillText(n.toFixed(2), L+w+4, yN(n)+4);
+  for(let t=0;t<=H;t+=15) g.fillText(t, x(t)-6, Hh-6);
+  g.setLineDash([4,4]); g.strokeStyle=css("--tumor"); g.beginPath(); g.moveTo(L,yT(1e-3)); g.lineTo(L+w,yT(1e-3)); g.stroke();
+  g.strokeStyle=css("--healthy"); g.beginPath(); g.moveTo(L,yN(0.5)); g.lineTo(L+w,yN(0.5)); g.stroke(); g.setLineDash([]);
+  const line=(arr,f,col)=>{ g.strokeStyle=col; g.lineWidth=2; g.beginPath(); arr.forEach((v,i)=>{ i?g.lineTo(x(i),f(v)):g.moveTo(x(i),f(v)); }); g.stroke(); };
+  line(ep.T,yT,css("--tumor")); line(ep.N,yN,css("--healthy"));
+  g.fillStyle=css("--dose"); const base=Tp+h; ep.d.forEach((u,i)=>{ const bh=doseH*u; g.fillRect(x(i)+1, base-bh, Math.max(w/H-2,1), bh); }); }
+
+let P, you, cmp, last=0;
+function tag(el, ep){ el.className="tag "+(ep.out||"running"); el.textContent=ep.out?`${ep.out}, day ${ep.t}`:`day ${ep.t}`; }
+function stats(ep){ return `drug so far ${ep.d.reduce((a,b)=>a+b,0).toFixed(1)} · lowest N ${Math.min(...ep.N).toFixed(3)} · return ${ep.ret.toFixed(2)}`; }
+function refreshYou(){ draw(document.getElementById("cYou"), you); tag(document.getElementById("youTag"), you);
+  document.getElementById("youStats").textContent=stats(you);
+  document.querySelectorAll("[data-a],#auto7").forEach(b=>b.disabled=!!you.out); if(you.out) table(); }
+function refreshCmp(){ const k=document.getElementById("cmpSel").value; cmp=runPolicy(P,POLICIES[k]);
+  document.getElementById("cmpTitle").textContent=NAMES[k]; draw(document.getElementById("cCmp"), cmp);
+  tag(document.getElementById("cmpTag"), cmp); document.getElementById("cmpStats").textContent=stats(cmp); }
+function table(){ const tb=document.querySelector("#tbl tbody"); tb.innerHTML="";
+  const rows=Object.keys(POLICIES).map(k=>[NAMES[k],runPolicy(P,POLICIES[k])]); if(you.t>0) rows.unshift(["You", you]);
+  for(const [n,ep] of rows){ const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${n}</td><td><span class="tag ${ep.out||"running"}">${ep.out||"in progress"}</span></td><td class="n">${ep.t}</td>`+
+    `<td class="n">${ep.d.reduce((a,b)=>a+b,0).toFixed(1)}</td><td class="n">${Math.min(...ep.N).toFixed(3)}</td><td class="n">${ep.ret.toFixed(2)}</td>`; tb.appendChild(tr);} }
+function start(){ const s=+document.getElementById("seed").value, v=+document.getElementById("var").value; P=patient(s,v); you=new Episode(P);
+  const rel=k=>`${(P[k]/BASE[k]*100).toFixed(0)}%`;
+  document.getElementById("params").textContent=`hidden: tumour growth ${rel("rT")}, kill on tumour ${rel("aT")}, kill on healthy ${rel("aN")}, healthy regrowth ${rel("rN")} of average`;
+  refreshYou(); refreshCmp(); table(); }
+document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{ last=+b.dataset.a; you.step(last); refreshYou(); });
+document.getElementById("auto7").onclick=()=>{ for(let i=0;i<7;i++) you.step(last); refreshYou(); };
+document.getElementById("reset").onclick=start;
+document.getElementById("newPatient").onclick=()=>{ document.getElementById("seed").value=Math.floor(Math.random()*100000); start(); };
+document.getElementById("cmpSel").onchange=refreshCmp; document.getElementById("var").onchange=start;
+window.addEventListener("resize",()=>{ draw(document.getElementById("cYou"),you); draw(document.getElementById("cCmp"),cmp); });
+start();
+</script>
+</body>
+</html>

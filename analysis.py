@@ -1,11 +1,13 @@
 """Analyses that go beyond the per-experiment tables (run after evaluate.py for E1-E3).
 
-  1. Statistics: Welch t-tests of cure rate over seeds (best agent vs. every other learned
-     agent, Holm-corrected) and per-patient McNemar test vs. the DP oracle.
+  1. Statistics (exploratory): for the best agent of each experiment vs. every other learned
+     agent, the cure-rate difference with a paired hierarchical-bootstrap 95% CI (seeds and
+     patients resampled; the same patients for both methods) and a Welch t-test over the 5
+     seed means (Holm-corrected); per-patient McNemar test vs. the DP oracle.
                                                     -> results/stats.csv
   2. Overestimation bias (Lectures 6/10): on E1 test episodes, the agent's own estimate
      max_a Q(S_t, a) minus the discounted return G_t it actually obtained afterwards.
-     DQN vs. Double DQN vs. 3-step Double DQN, and Q-learning vs. Double Q-learning.
+     DQN vs. Double DQN, and Q-learning vs. Double Q-learning.
                                                     -> results/overestimation.csv, figures/overestimation.png
   3. Sample efficiency: environment steps until the rolling return first exceeds the
      threshold rule's return.                       -> results/sample_efficiency.csv
@@ -63,6 +65,25 @@ def mcnemar(a, b):
     return n01, n10, stats.binomtest(n01, n01 + n10, 0.5).pvalue if n01 + n10 else 1.0
 
 
+def boot_diff(pp, a, b, B=4000, seed=0):
+    """Paired hierarchical bootstrap of cure%(a) - cure%(b): resample seeds of each method
+    independently, and ONE common set of patients (patients are paired across methods)."""
+    rng = np.random.default_rng(seed)
+    mats = []
+    for m in (a, b):
+        g = pp[pp.method == m]
+        mats.append(np.stack([g[g.seed == s].sort_values("patient").outcome.eq("cure").values
+                              for s in sorted(g.seed.unique())]))
+    P = mats[0].shape[1]
+    pi = rng.integers(P, size=(B, P))
+    est = []
+    for M in mats:
+        si = rng.integers(M.shape[0], size=(B, M.shape[0]))
+        est.append(100 * M[si[:, :, None], pi[:, None, :]].mean(axis=(1, 2)))
+    d = est[0] - est[1]
+    return np.percentile(d, [2.5, 97.5])
+
+
 rows = []
 for exp in ("E1", "E2", "E3"):
     ps = pd.read_csv(f"results/{exp}_per_seed.csv")
@@ -73,9 +94,11 @@ for exp in ("E1", "E2", "E3"):
     pv = [stats.ttest_ind(ps[ps.method == best].cure, ps[ps.method == m].cure, equal_var=False).pvalue
           for m in others]
     for m, p, pa in zip(others, pv, holm(np.array(pv))):
-        rows.append(dict(exp=exp, test="Welch t (cure%, seeds)", a=best, b=m,
+        lo, hi = boot_diff(pp, best, m)
+        rows.append(dict(exp=exp, test="best vs other: cure diff (paired bootstrap CI) + Welch t over seeds",
+                         a=best, b=m,
                          diff=ps[ps.method == best].cure.mean() - ps[ps.method == m].cure.mean(),
-                         p=p, p_holm=pa))
+                         ci_lo=lo, ci_hi=hi, p=p, p_holm=pa))
     dpc = pp[pp.method == DP_NAME].sort_values("patient").outcome.eq("cure").values
     for m in agents:  # majority vote over seeds: is the patient cured by this method?
         cured = (pp[pp.method == m].assign(c=lambda d: d.outcome == "cure")
@@ -123,7 +146,7 @@ def overestimation(path, n=100, gamma=0.99):
 
 ov = []
 for label in ("DQN", "DDQN", "DDQN-n3", "QL", "DoubleQL"):
-    for p in sorted(glob.glob(f"models/E1/{label}_s*.zip") + glob.glob(f"models/E1/{label}_s*.npy")):
+    for p in sorted(glob.glob(f"models/E1/{label}_s*.zip") + glob.glob(f"models/E1/{label}_s*.npz")):
         b0, ba = overestimation(p)
         ov.append(dict(method=label, seed=int(re.search(r"_s(\d+)", p).group(1)), bias_start=b0, bias_all=ba))
 ov = pd.DataFrame(ov)
@@ -155,8 +178,11 @@ for exp in ("E1", "E2"):
             se.append(dict(exp=exp, method=label, steps_to_threshold=s[hit[0]] if len(hit) else np.nan,
                            total_steps=s[-1]))
 se = pd.DataFrame(se)
-se.to_csv("results/sample_efficiency.csv", index=False)
-print(se.groupby(["exp", "method"]).steps_to_threshold.agg(["median", "count"]))
+if len(se):
+    se.to_csv("results/sample_efficiency.csv", index=False)
+    print(se.groupby(["exp", "method"]).steps_to_threshold.agg(["median", "count"]))
+else:  # raw training logs are not shipped with the repository: keep the existing results
+    print("no training logs found -> results/sample_efficiency.csv left unchanged")
 
 # ---------------------------------------------------------------- 4. policy maps (E1)
 logT = np.linspace(-3, np.log10(0.5), 70)
@@ -183,7 +209,7 @@ def dp_dose(lt, n, c):
 
 
 agents = {"DP oracle\n(nominal patient)": None}
-for label, ext in (("A2C", "zip"), ("DDQN", "zip"), ("QL", "npy"), ("DynaQ", "npy")):
+for label, ext in (("A2C", "zip"), ("DDQN", "zip"), ("QL", "npz"), ("DynaQ", "npz")):
     if os.path.exists(f"models/E1/{label}_s0.{ext}"):
         agents[label] = load_model(f"models/E1/{label}_s0.{ext}")
 cmap = ListedColormap(["#f2f2f2", "#9ecae1", "#08519c"])
@@ -231,9 +257,12 @@ if abl:
     fig, ax = plt.subplots(figsize=(5.5, 3.6))
     xs = np.arange(len(abl))
     ax.bar(xs - 0.2, [s2.loc[m, "cure_mean"] for _, m in abl], 0.4,
-           yerr=[s2.loc[m, "cure_ci95"] for _, m in abl], capsize=3, color="#27ae60", label="cured %")
+           yerr=np.array([[s2.loc[m, "cure_mean"] - s2.loc[m, "cure_lo"], s2.loc[m, "cure_hi"] - s2.loc[m, "cure_mean"]]
+                          for _, m in abl]).T, capsize=3, color="#27ae60", label="cured %")
     ax.bar(xs + 0.2, [s2.loc[m, "toxicity_mean"] for _, m in abl], 0.4,
-           yerr=[s2.loc[m, "toxicity_ci95"] for _, m in abl], capsize=3, color="#c0392b", label="toxicity %")
+           yerr=np.array([[s2.loc[m, "toxicity_mean"] - s2.loc[m, "toxicity_lo"],
+                           s2.loc[m, "toxicity_hi"] - s2.loc[m, "toxicity_mean"]] for _, m in abl]).T,
+           capsize=3, color="#c0392b", label="toxicity %")
     ax.set_xticks(xs, [f"penalty {p}" for p, _ in abl])
     ax.set_title("E2, A2C: toxicity penalty in the reward")
     ax.legend()
@@ -243,13 +272,16 @@ if abl:
 
 # ---------------------------------------------------------------- 6. summary across experiments
 S = {e: pd.read_csv(f"results/{e}_summary.csv", index_col=0) for e in ("E1", "E2", "E3")}
-methods = ["Weekly 3on/4off", "Threshold rule", "REINFORCE", "A2C", "DQN", "DDQN", "QL", "DynaQ"]
-fig, ax = plt.subplots(figsize=(10, 4))
-w = 0.8 / len(methods)
+methods = ["Weekly 3on/4off", "Threshold rule", "REINFORCE", "A2C", "DQN", "DDQN", "QL", "ExpSARSA",
+           "DoubleQL", "DynaQ"]
+fig, ax = plt.subplots(figsize=(11, 4.2))
+w = 0.84 / len(methods)
 for k, m in enumerate(methods):
-    vals = [S[e].loc[m, "cure_mean"] if m in S[e].index else np.nan for e in S]
-    errs = [S[e].loc[m, "cure_ci95"] if m in S[e].index else 0 for e in S]
-    ax.bar(np.arange(3) + (k - len(methods) / 2 + 0.5) * w, vals, w, yerr=np.nan_to_num(errs), capsize=2,
+    vals = np.array([S[e].loc[m, "cure_mean"] if m in S[e].index else np.nan for e in S])
+    lo = np.array([S[e].loc[m, "cure_lo"] if m in S[e].index else np.nan for e in S])
+    hi = np.array([S[e].loc[m, "cure_hi"] if m in S[e].index else np.nan for e in S])
+    err = np.nan_to_num(np.vstack([vals - lo, hi - vals])).clip(0)
+    ax.bar(np.arange(3) + (k - len(methods) / 2 + 0.5) * w, vals, w, yerr=err, capsize=1.5,
            label=m, color=COLORS.get(m, "#bbbbbb" if k == 0 else "#888888"))
 for i, e in enumerate(S):
     if DP_NAME in S[e].index:

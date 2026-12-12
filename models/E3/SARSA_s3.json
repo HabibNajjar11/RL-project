@@ -1,0 +1,26 @@
+{
+  "algo": "SARSA",
+  "exp": "E3",
+  "seed": 3,
+  "episodes": 15000,
+  "config": {
+    "alpha": 0.2,
+    "gamma": 0.99,
+    "eps_end": 0.01,
+    "explore_frac": 0.8,
+    "grid": "base"
+  },
+  "command": "tabular.py --algo SARSA --exp E3 --episodes 15000 --seed 3 --config tuning/best_TAB_E3.json",
+  "git_commit": "b50e27d+uncommitted",
+  "versions": {
+    "python": "3.9.6",
+    "gymnasium": "1.1.1",
+    "stable-baselines3": "2.7.1",
+    "torch": "2.8.0",
+    "numpy": "2.0.2",
+    "scipy": "1.13.1",
+    "pandas": "2.3.3",
+    "optuna": "5.0.0"
+  },
+  "finished": "2026-12-12T13:31:51+00:00"
+}

@@ -1,0 +1,10 @@
+{
+  "learning_rate": 0.0005,
+  "gamma": 0.99,
+  "net": "small",
+  "batch_size": 128,
+  "exploration_fraction": 0.3,
+  "exploration_final_eps": 0.02,
+  "target_update_interval": 1000,
+  "train_freq": 4
+}

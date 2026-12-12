@@ -1,0 +1,7 @@
+{
+  "alpha": 0.3,
+  "eps_end": 0.01,
+  "explore_frac": 0.5,
+  "grid": "fine",
+  "gamma": 0.99
+}

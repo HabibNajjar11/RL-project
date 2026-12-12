@@ -29,7 +29,7 @@ from stable_baselines3 import A2C, DQN
 from stable_baselines3.common.env_util import make_vec_env
 from stable_baselines3.common.monitor import Monitor
 
-from chemo_env import ChemoEnv
+from chemo_env import make_chemo_env
 from experiments import HIST
 
 NETS = {"small": [64, 64], "medium": [128, 128]}
@@ -140,7 +140,7 @@ def load_config(algo, path=None):
 
 def make_env(env_kwargs, label=""):
     """A single (evaluation) env with the agent-state construction of `label`."""
-    env = ChemoEnv(**env_kwargs)
+    env = make_chemo_env(**env_kwargs)
     w = state_wrapper(label)
     return w(env) if w else env
 
@@ -155,10 +155,10 @@ def make_model(algo, cfg, seed, env_kwargs, monitor_dir=None, label=""):
     wrapper = state_wrapper(label)
     common = dict(seed=seed, verbose=0, device="cpu", policy_kwargs=dict(net_arch=net))
     if algo == "A2C":
-        env = make_vec_env(ChemoEnv, n_envs=8, seed=seed, env_kwargs=env_kwargs,
+        env = make_vec_env(make_chemo_env, n_envs=8, seed=seed, env_kwargs=env_kwargs,
                            monitor_dir=monitor_dir, wrapper_class=wrapper)
         return A2C("MlpPolicy", env, **common, **cfg)
-    env = ChemoEnv(**env_kwargs)
+    env = make_chemo_env(**env_kwargs)
     env = Monitor(env, monitor_dir) if monitor_dir else env
     env = wrapper(env) if wrapper else env
     env.reset(seed=seed)
@@ -169,7 +169,7 @@ def load_model(path):
     """Load any saved agent; the class is inferred from the file name."""
     import os
     import re
-    if path.endswith(".npy"):
+    if path.endswith(".npz"):
         from tabular import TabularAgent
         return TabularAgent.load(path)
     label = re.match(r"(.+)_s\d+\.", os.path.basename(path)).group(1)

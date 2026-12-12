@@ -16,6 +16,7 @@
   ul { margin: 4pt 0; padding-left: 22pt; }
   li { margin-bottom: 6pt; }
   .muted { color: var(--muted); }
+  body { counter-reset: slide; } .s { counter-increment: slide; } .num::after { content: counter(slide); }
   .foot { position: absolute; bottom: 0.22in; left: 0.7in; right: 0.7in; font-size: 10pt; color: var(--muted); display: flex; justify-content: space-between; }
   .cols { display: flex; gap: 0.35in; flex: 1; min-height: 0; }
   .col { flex: 1; min-width: 0; }
@@ -60,13 +61,13 @@
     <div class="col card"><h3>Two ways to fail</h3><p><b class="red">Too strong:</b> healthy cells collapse (toxicity).<br><b>Too weak:</b> the tumour survives.</p></div>
   </div>
   <div class="take">Idea: let an RL agent choose each day's dose from the patient's current state — and learn which choices cure without poisoning, for patients it has never seen.</div>
-  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span>2</span></div>
+  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span class="num"></span></div>
 </section>
 
 <!-- 3 -->
 <section class="s">
   <div class="kick">Environment dynamics</div>
-  <h2>A three-equation patient model</h2>
+  <h2>A documented three-equation patient model</h2>
   <div class="cols">
     <div class="col">
       <div class="eq">dT/dt = r<sub>T</sub>·T(1 − T) − a<sub>T</sub>(1 − e<sup>−C</sup>)·T<br>dN/dt = r<sub>N</sub>·N(1 − N) − a<sub>N</sub>(1 − e<sup>−C</sup>)·N<br>dC/dt = u − γ·C</div>
@@ -79,7 +80,24 @@
       <div class="card"><h3>Max dose fails</h3><p>Under daily max dose, healthy cells settle at 0.28 — below the 0.5 limit.</p></div>
     </div>
   </div>
-  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span>3</span></div>
+  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span class="num"></span></div>
+</section>
+
+<!-- parameter sources -->
+<section class="s">
+  <div class="kick">Where every number comes from</div>
+  <h2>Documented parameters</h2>
+  <table style="font-size:13.5pt">
+    <tr><th>Number</th><th>Meaning</th><th>Source or reason</th></tr>
+    <tr><td>r<sub>T</sub> = 0.10 /day</td><td>tumour doubles in ≈ 7 days</td><td>fast tumours double in days, common cancers in months (Friberg &amp; Mattson 1997) — a fast tumour so 90 days decide</td></tr>
+    <tr><td>a<sub>T</sub> = 2 a<sub>N</sub></td><td>drug hits tumour twice as hard</td><td>narrow therapeutic window; fractional kill = log-kill principle (Skipper 1964)</td></tr>
+    <tr><td>N &lt; 0.5</td><td>toxicity limit</td><td>neutropenia is the main dose-limiting toxicity (Crawford 2004); ≈ CTCAE grade 2 (NCI 2017)</td></tr>
+    <tr><td>±20% / ±40%</td><td>patient variability</td><td>drug exposure varies widely between patients (Undevia 2005)</td></tr>
+    <tr><td>log-reduction reward</td><td>every 10× shrink = 1 point</td><td>log-kill view of chemotherapy (Skipper 1964)</td></tr>
+    <tr><td>equations</td><td>growth, saturating kill, clearance</td><td>reduced de Pillis &amp; Radunskaya model (2001, 2003)</td></tr>
+  </table>
+  <p class="muted" style="font-size:14pt; margin-top:8pt">Remaining values (dose levels, horizon, cure threshold) are stated design choices, each with a reason — full table in the report (Table 1).</p>
+  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span class="num"></span></div>
 </section>
 
 <!-- 4 -->
@@ -95,16 +113,17 @@
         <tr><td>Reward per day</td><td>tumour log-reduction − 0.05 × dose</td></tr>
         <tr><td>Cure (T &lt; 10<sup>−3</sup>)</td><td>+10, episode ends</td></tr>
         <tr><td>Toxicity (N &lt; 0.5)</td><td>−10, episode ends</td></tr>
-        <tr><td>Horizon</td><td>90 days, penalty for tumour left</td></tr>
+        <tr><td>Day 90 (timeout)</td><td>penalty for tumour left, episode ends</td></tr>
       </table>
     </div>
     <div class="col" style="flex:0.85">
       <p><b>Log scale:</b> every tenfold reduction is worth the same, so the agent also cares about the last, hardest part of the cure.</p>
+      <p><b>Three terminal outcomes</b> — toxicity, cure, end of the 90-day course. The horizon is part of the task, so no learner bootstraps past day 90 (unit-tested).</p>
       <p><b>Bellman optimality</b> (L3): q<sub>*</sub>(s,a) = E[R + γ max<sub>a′</sub> q<sub>*</sub>(S′,a′)] — the expectation also runs over the <i>unknown patient</i>.</p>
       <p><b>E3, partial observation:</b> weekly noisy tumour scan, noisy blood count, drug level hidden → a POMDP; the agent must build its own <b>agent state</b> (L1).</p>
     </div>
   </div>
-  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span>4</span></div>
+  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span class="num"></span></div>
 </section>
 
 <!-- 5 -->
@@ -113,7 +132,7 @@
   <h2>Every method comes from the course</h2>
   <table>
     <tr><th>Lecture</th><th>Method in this project</th><th>Role</th></tr>
-    <tr><td>L3 · MDPs &amp; DP</td><td>Value iteration on each patient's <b>known</b> model</td><td>Upper reference ("DP planner")</td></tr>
+    <tr><td>L3 · MDPs &amp; DP</td><td>Value iteration on each patient's <b>known</b> model</td><td>Oracle with privileged info — a reference bound, not a deployable policy</td></tr>
     <tr><td>L6 · Model-free control</td><td>Q-learning, Sarsa, Expected Sarsa, Double Q-learning</td><td>Tabular TD control</td></tr>
     <tr><td>L8 · Planning &amp; models</td><td>Dyna-Q (10 planning updates per real step)</td><td>Sample efficiency</td></tr>
     <tr><td>L10 · Deep RL</td><td>DQN (replay + target net), Double DQN</td><td>Function approximation</td></tr>
@@ -121,7 +140,7 @@
     <tr><td>L1 · Agent state</td><td>S = O · last 7 obs. · designed update u(S, A, O)</td><td>Partial observation (E3)</td></tr>
   </table>
   <p class="muted" style="margin-top:12pt">Baselines: no treatment · max dose · constant low · weekly 3 days on / 4 off · threshold rule (dose while N &gt; 0.75).</p>
-  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span>5</span></div>
+  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span class="num"></span></div>
 </section>
 
 <!-- 6 -->
@@ -130,175 +149,217 @@
   <h2>A fair test</h2>
   <div class="cols" style="flex:0 0 auto">
     <div class="col card"><h3>Disjoint patients</h3><p>Training: random patients.<br>Tuning: 50 validation patients.<br>Every reported number: the <b>same 300 test patients</b>, never seen before.</p></div>
-    <div class="col card"><h3>Seeds &amp; statistics</h3><p>3 training seeds per agent; mean ± std and 95% CIs; Welch t-tests (Holm) between agents; McNemar tests against the DP planner on the same patients.</p></div>
-    <div class="col card"><h3>Tuning</h3><p>Optuna (TPE) on validation patients; trial 0 = defaults, so tuned vs. default is fair. DQN and Double DQN share settings, isolating the double estimator.</p></div>
+    <div class="col card"><h3>Seeds &amp; statistics</h3><p><b>5 training seeds</b> per agent; 95% CIs from a hierarchical bootstrap over seeds <i>and</i> patients; paired bootstrap differences; McNemar tests vs. the oracle.</p></div>
+    <div class="col card"><h3>Tuning, per experiment</h3><p>Optuna (TPE), <b>2 seeds per trial at the full budget</b>, scored on validation patients; tabular methods tuned too (α, ε, grid). Trial 0 = defaults.</p></div>
   </div>
-  <div class="take">Three experiments of increasing difficulty: <b>E1</b> ±20% patients · <b>E2</b> ±40% patients · <b>E3</b> ±40% + clinic-like partial observation.</div>
-  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span>6</span></div>
+  <div class="take">Four experiments: <b>E1</b> ±20% patients · <b>E2</b> ±40% · <b>E3</b> ±40% + clinic-like partial observation · <b>E4</b> published benchmark model. 31 automated tests; every model saved with its config, seed and git commit.</div>
+  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span class="num"></span></div>
 </section>
 
-<!-- 7 -->
+<!-- E1 -->
 <section class="s">
   <div class="kick">Experiment 1 · ±20% patient variability</div>
-  <h2>Learned policies approach the optimum</h2>
+  <h2>Learned policies reach the oracle</h2>
   <div class="cols" style="flex:0 0 auto; margin-bottom:10pt">
-    <div class="col"><div class="big green">97.8%</div><p>Expected Sarsa cured, 1.0% toxicity</p></div>
-    <div class="col"><div class="big blue">99.7%</div><p>DP planner that <i>knows</i> each patient</p></div>
+    <div class="col"><div class="big green">98.9%</div><p>A2C (tuned) cured, 0.1% toxicity</p></div>
+    <div class="col"><div class="big blue">99.7%</div><p>DP oracle that <i>knows</i> each patient</p></div>
     <div class="col"><div class="big red">61%</div><p>weekly protocol cured — 39% toxicity</p></div>
-    <div class="col"><div class="big" style="color:#7f8c8d">65%</div><p>threshold rule: safe, but too slow (59 days)</p></div>
+    <div class="col"><div class="big" style="color:#7f8c8d">65%</div><p>threshold rule: safe, but slow (59 days)</p></div>
   </div>
   <div class="imgbox"><img src="../figures/E1_outcomes.png" alt="E1 outcomes"></div>
-  <div class="foot"><span>Mean of 3 seeds, 300 test patients</span><span>7</span></div>
+  <div class="foot"><span>5 seeds · 300 unseen test patients · A2C differs from the oracle on 2 patients (n.s.)</span><span class="num"></span></div>
 </section>
 
-<!-- 8 -->
+<!-- learned behaviour -->
 <section class="s">
   <div class="kick">Experiment 1 · what the agents learned</div>
   <h2>Hit hard, then hold steady</h2>
   <div class="imgbox"><img src="../figures/E1_trajectories.png" alt="Trajectories"></div>
   <div class="cols" style="flex:0 0 auto; margin-top:8pt">
-    <div class="col card"><h3>1 · Induction</h3><p>2–4 days of high dose while healthy cells are high.</p></div>
-    <div class="col card"><h3>2 · Maintenance</h3><p>Mostly the low dose; healthy cells held at 0.55–0.6.</p></div>
-    <div class="col card"><h3>3 · Pauses</h3><p>No dose when the blood count nears the limit.</p></div>
+    <div class="col card"><h3>1 · Induction</h3><p>A few days of high dose while healthy cells are high.</p></div>
+    <div class="col card"><h3>2 · Maintenance</h3><p>Mostly the low dose; healthy cells held just above the limit.</p></div>
+    <div class="col card"><h3>3 · Pauses</h3><p>No dose near the limit — no drug on 37–44% of days.</p></div>
   </div>
-  <div class="foot"><span>Same test patient under six policies · all learners find the same structure</span><span>8</span></div>
+  <div class="foot"><span>Same test patient under six policies · all algorithms find the same structure</span><span class="num"></span></div>
 </section>
 
-<!-- 9 -->
+<!-- tabular + Dyna -->
 <section class="s">
   <div class="kick">Lectures 6 &amp; 8 · tabular control and planning</div>
-  <h2>Planning saves samples; on-policy is cautious</h2>
+  <h2>Planning saves samples; on-policy is consistent</h2>
   <div class="imgbox"><img src="../figures/E1_learning_curves.png" alt="Learning curves"></div>
   <div class="cols" style="flex:0 0 auto; margin-top:8pt">
-    <div class="col card"><h3>Dyna-Q: 4&times; fewer samples</h3><p>Beats the threshold rule after 53k simulated days vs. 213k for Q-learning &mdash; each real step is reused 10&times; through the learned model.</p></div>
-    <div class="col card"><h3>Sarsa &amp; Expected Sarsa</h3><p>Most consistent across seeds (96&ndash;98.7%); Q-learning 88.7&ndash;97.3%. On-policy values account for risky exploration near the toxicity limit.</p></div>
+    <div class="col card"><h3>Dyna-Q: 3.8× fewer samples</h3><p>Beats the threshold rule after 38k simulated days vs. 146k for Q-learning — each real step is reused 10× through the learned model.</p></div>
+    <div class="col card"><h3>Sarsa &amp; Expected Sarsa</h3><p>Most consistent seeds (97–99%). On-policy targets include the risk of exploratory doses near the toxicity limit.</p></div>
   </div>
-  <div class="foot"><span>E1 learning curves, mean ± std over 3 seeds</span><span>9</span></div>
+  <div class="foot"><span>E1 learning curves, mean ± std over 5 seeds</span><span class="num"></span></div>
 </section>
 
-<!-- 10 -->
+<!-- overestimation -->
 <section class="s">
   <div class="kick">Lectures 6 &amp; 10 · maximisation bias</div>
-  <h2>Double estimators fix overestimation</h2>
+  <h2>Overestimating agents poison patients</h2>
   <div class="cols">
     <div class="col" style="flex:1.2"><div class="imgbox" style="height:100%"><img src="../figures/overestimation.png" alt="Overestimation"></div></div>
     <div class="col">
       <p>We measured max<sub>a</sub> Q(S<sub>t</sub>,a) − G<sub>t</sub> along real test episodes:</p>
       <ul>
-        <li>Q-learning <b class="red">+1.30</b> → Double Q-learning <b class="green">−1.14</b></li>
-        <li>DQN <b class="red">+1.02</b> → Double DQN <b>+0.70</b></li>
-        <li>The most-overestimating DQN seed was also the worst one: 84.7% cure, 15.3% toxicity</li>
+        <li>Q-learning <b class="red">+0.23</b> → Double Q-learning <b class="green">−0.44</b></li>
+        <li>DQN <b class="red">+0.96</b> → Double DQN <b>+0.82</b> (within seed spread)</li>
+        <li>For Q-learning, DQN <i>and</i> Double DQN: the most-overestimating seed is the worst seed</li>
       </ul>
       <div class="take">An agent that over-values aggressive doses pushes patients over the toxicity limit.</div>
     </div>
   </div>
-  <div class="foot"><span>E1, 100 test patients per seed</span><span>10</span></div>
+  <div class="foot"><span>E1, 100 test patients per seed, 5 seeds</span><span class="num"></span></div>
 </section>
 
-<!-- 11 -->
+<!-- PG + tuning -->
 <section class="s">
   <div class="kick">Lecture 9 · policy gradients and tuning</div>
-  <h2>REINFORCE is safe but slow; A2C is fast but noisy</h2>
+  <h2>Proper tuning made A2C the best E1 agent</h2>
   <div class="cols">
     <div class="col">
-      <ul>
-        <li><b>REINFORCE</b> (Monte-Carlo gradient): 94.9% cure, only <b class="green">0.3%</b> toxicity — but 59 days to cure</li>
-        <li><b>A2C</b> (bootstrapped critic): learns fastest early, ends at 88.3% with 12% toxicity; its policy stays highly stochastic (top action ≈ 0.57)</li>
-        <li><b>Tuning</b> helped DQN most (68% → 100% validation cure) and A2C a little (85.8 → 88.3% test)</li>
-        <li><b>Selection effect:</b> REINFORCE's best trial was not better on test patients — a short tuning budget picks fast learners, not best finishers</li>
+      <ul class="small">
+        <li><b>A2C</b>: default 89.9% → <b class="green">tuned 98.9%</b> (+9.1 points); its policy stays stochastic (top action ≈ 0.46) yet its best action is excellent</li>
+        <li><b>REINFORCE</b> (Monte-Carlo gradient): the safest default (0.3% toxicity) but slowest to cure (61 days)</li>
+        <li><b>DQN on E2</b>: validation cure 51% → 84% after re-tuning for that experiment</li>
+        <li>Tuning doesn't always help: DQN's defaults were already best on E1</li>
       </ul>
+      <p class="muted" style="font-size:14pt">14 studies · 130 trials · 2 seeds per trial at full budget</p>
     </div>
-    <div class="col" style="flex:0.9"><div class="imgbox" style="height:100%"><img src="../figures/tuning.png" alt="Tuning"></div></div>
+    <div class="col" style="flex:1.9"><div class="imgbox" style="height:100%"><img src="../figures/tuning.png" alt="Tuning"></div></div>
   </div>
-  <div class="foot"><span>Optuna studies on 50 validation patients; orange = default configuration</span><span>11</span></div>
+  <div class="foot"><span>Optuna on 50 validation patients; orange = default configuration</span><span class="num"></span></div>
 </section>
 
-<!-- 12 -->
+<!-- E2 -->
 <section class="s">
   <div class="kick">Experiment 2 · ±40% patient variability</div>
-  <h2>How close to the optimum?</h2>
+  <h2>Four algorithms, one ceiling — different failures</h2>
   <div class="cols">
     <div class="col">
       <table>
         <tr><th>Policy</th><th class="n">Cure %</th><th class="n">Toxicity %</th></tr>
-        <tr class="ref"><td>DP planner (knows patient)</td><td class="n">89.7</td><td class="n">0.0</td></tr>
-        <tr class="hl"><td>Double Q-learning</td><td class="n">82.8</td><td class="n">10.8</td></tr>
-        <tr><td>Q-learning</td><td class="n">79.9</td><td class="n">14.4</td></tr>
-        <tr><td>Dyna-Q</td><td class="n">76.9</td><td class="n">13.8</td></tr>
-        <tr><td>A2C</td><td class="n">70.1</td><td class="n">28.6</td></tr>
-        <tr><td>Double DQN</td><td class="n">69.6</td><td class="n">29.2</td></tr>
-        <tr><td>DQN</td><td class="n">66.6</td><td class="n">33.0</td></tr>
-        <tr><td>REINFORCE</td><td class="n">62.4</td><td class="n">12.6</td></tr>
+        <tr class="ref"><td>DP oracle (knows patient)</td><td class="n">89.7</td><td class="n">0.0</td></tr>
+        <tr class="hl"><td>DQN</td><td class="n">84.2</td><td class="n">4.2</td></tr>
+        <tr><td>Q-learning</td><td class="n">84.1</td><td class="n">8.9</td></tr>
+        <tr><td>Double DQN</td><td class="n">83.9</td><td class="n">4.4</td></tr>
+        <tr><td>A2C</td><td class="n">83.9</td><td class="n">16.1</td></tr>
+        <tr><td>Expected Sarsa</td><td class="n">82.9</td><td class="n">6.8</td></tr>
         <tr><td>Best fixed protocol</td><td class="n">56.7</td><td class="n">1.0</td></tr>
       </table>
     </div>
     <div class="col" style="flex:0.85">
-      <p>Only <b>89.7%</b> of these patients can be cured even with perfect knowledge. Double Q-learning is 7 points from that ceiling.</p>
-      <div class="imgbox" style="height:2.6in"><img src="../figures/reward_ablation.png" alt="Reward ablation"></div>
-      <p style="font-size:15pt"><b>Reward ablation:</b> a 10× larger toxicity penalty does not reduce toxicity → the deep agents' failures are not a reward problem.</p>
+      <div class="card" style="margin-bottom:10pt"><h3>Ceiling</h3><p>Even with perfect knowledge only 89.7% are curable; the best agents are ~6 points below.</p></div>
+      <div class="card" style="margin-bottom:10pt"><h3>Different failures</h3><p>DQN-type agents: ~4% toxicity. A2C: 16% toxicity. Same cure rate.</p></div>
+      <div class="card"><h3>Reward ablation</h3><p>Toxicity penalty 3 / 10 / 30 → 16.7 / 16.1 / 16.2% toxicity. The reward weight is not the problem.</p></div>
     </div>
   </div>
-  <div class="foot"><span>Deep agents reuse E1-tuned settings: a transfer test</span><span>12</span></div>
+  <div class="foot"><span>5 seeds · 300 test patients · each method tuned for E2</span><span class="num"></span></div>
 </section>
 
-<!-- 13 -->
+<!-- E3 -->
 <section class="s">
   <div class="kick">Experiment 3 · partial observation (Lecture 1)</div>
-  <h2>A better agent state helps — for the right learner</h2>
+  <h2>A better agent state recovers lost information</h2>
   <div class="cols">
     <div class="col">
       <table>
-        <tr><th>A2C agent state</th><th class="n">Cure %</th><th class="n">Seed spread</th></tr>
-        <tr><td>S = O (last observation)</td><td class="n">57.8</td><td class="n">53–66</td></tr>
-        <tr><td>Last 7 observations</td><td class="n">66.7</td><td class="n">61–72</td></tr>
-        <tr class="hl"><td>S = u(S, A, O): dose trace</td><td class="n">68.9</td><td class="n">68–70</td></tr>
+        <tr><th>A2C agent state</th><th class="n">Cure %</th></tr>
+        <tr><td>S = O (last observation)</td><td class="n">65.9</td></tr>
+        <tr><td>S = u(S, A, O): dose trace</td><td class="n">71.7</td></tr>
+        <tr class="hl"><td>Last 7 observations</td><td class="n">77.7</td></tr>
       </table>
-      <p style="margin-top:12pt">The designed update adds a decaying trace of past doses — an estimate of the <b>hidden drug level</b> — and the blood-count trend.</p>
+      <p style="margin-top:12pt">Weekly noisy scans, noisy blood counts, drug hidden. The history state recovers <b>12 of the 18 points</b> that partial observation cost A2C.</p>
     </div>
     <div class="col">
-      <div class="card" style="margin-bottom:10pt"><h3>Compact beats long</h3><p>2 well-chosen features beat 35 raw numbers and make A2C consistent across seeds.</p></div>
-      <div class="card" style="margin-bottom:10pt"><h3>But not for Double DQN</h3><p>The same state with E1 settings: 71.4% → 53.7%. State design and hyperparameters interact.</p></div>
-      <div class="card"><h3>Best E3 agent</h3><p>Q-learning, 74.7% — only 5 points below its full-information result.</p></div>
+      <div class="card" style="margin-bottom:10pt"><h3>Learned beats hand-designed</h3><p>A week of raw observations (77.7%) beats our two hand-picked features (71.7%).</p></div>
+      <div class="card" style="margin-bottom:10pt"><h3>But it hurts Double DQN</h3><p>Dose-trace state: 64.3% → 47.2%, even when tuned for it. State design and algorithm interact (deadly triad?).</p></div>
+      <div class="card"><h3>Simple can be strong</h3><p>Tabular Q-learning: 75.5% on the plain observation.</p></div>
     </div>
   </div>
-  <div class="foot"><span>E3 patients = E2 patients; DP planner still cures 89.7%</span><span>13</span></div>
+  <div class="foot"><span>E3 patients = E2 patients; oracle still cures 89.7%</span><span class="num"></span></div>
 </section>
 
-<!-- 14 -->
+<!-- E4 -->
+<section class="s">
+  <div class="kick">Experiment 4 · the published benchmark model</div>
+  <h2>Why we designed our own trade-off</h2>
+  <div class="cols">
+    <div class="col">
+      <p>de Pillis &amp; Radunskaya model with the published parameters (Padmanabhan 2017; DTR-Bench 2024), ±10% patients:</p>
+      <table>
+        <tr><th>Policy</th><th class="n">Cure %</th><th class="n">Drug</th></tr>
+        <tr><td>No treatment</td><td class="n">44.7</td><td class="n">0</td></tr>
+        <tr><td>Max dose every day</td><td class="n">61.0</td><td class="n">47.4</td></tr>
+        <tr><td>A2C</td><td class="n">61.5</td><td class="n">42.0</td></tr>
+        <tr class="hl"><td>DQN</td><td class="n">61.3</td><td class="n">20.9</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:10pt"><h3>The immune system decides</h3><p>45% recover with no drug; the tumour, not the drug, causes most toxicity.</p></div>
+      <div class="card" style="margin-bottom:10pt"><h3>Nothing to beat</h3><p>All agents converge to maximum dosing — the model has little cure–toxicity trade-off.</p></div>
+      <div class="card"><h3>But less drug</h3><p>DQN matches max dosing with <b>less than half the drug</b>.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>All 9 algorithms, 5 seeds, 300 test patients, E1 settings</span><span class="num"></span></div>
+</section>
+
+<!-- summary -->
 <section class="s">
   <div class="kick">All experiments</div>
-  <h2>Adaptive dosing beats fixed calendars everywhere</h2>
+  <h2>Adaptive dosing beats fixed calendars</h2>
   <div class="imgbox"><img src="../figures/summary.png" alt="Summary"></div>
-  <div class="foot"><span>Cure rate on 300 test patients, mean of 3 seeds with 95% CI; dashed = DP planner</span><span>14</span></div>
+  <div class="foot"><span>Cure rate, 5 seeds, 95% intervals over seeds and patients; dashed = patient-aware oracle</span><span class="num"></span></div>
 </section>
 
-<!-- 15 -->
+<!-- demo -->
+<section class="s">
+  <div class="kick">Live demo</div>
+  <h2>Play doctor against the RL agent</h2>
+  <div class="cols">
+    <div class="col" style="flex:1.5"><div class="imgbox" style="height:100%"><img src="../figures/demo_screenshot.png" alt="Demo"></div></div>
+    <div class="col">
+      <ul>
+        <li>A random patient with hidden parameters</li>
+        <li>You choose today's dose; the tumour and blood count respond</li>
+        <li>Compare with the weekly protocol, the threshold rule and the learned agent on the <i>same</i> patient</li>
+      </ul>
+      <div class="take"><code>docs/demo.html</code> — runs in any browser; the agent is the trained Expected Sarsa policy (simulator verified identical to Python).</div>
+    </div>
+  </div>
+  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span class="num"></span></div>
+</section>
+
+<!-- limitations -->
 <section class="s">
   <div class="kick">Limitations</div>
   <h2>What this study does not show</h2>
   <div class="cols" style="flex:0 0 auto; flex-wrap:wrap; gap:0.25in">
-    <div class="card" style="flex:1 1 30%"><h3>Toy patient model</h3><p>No immune system or drug resistance; parameters chosen, not fitted. Not dosing advice.</p></div>
-    <div class="card" style="flex:1 1 30%"><h3>Simulator access</h3><p>Hundreds of thousands of simulated days; a clinic would learn from records.</p></div>
-    <div class="card" style="flex:1 1 30%"><h3>3 seeds</h3><p>Differences among the top agents are not statistically resolved.</p></div>
-    <div class="card" style="flex:1 1 30%"><h3>Tuned once, on E1</h3><p>Deep agents in E2/E3 measure transfer, not their best performance.</p></div>
-    <div class="card" style="flex:1 1 30%"><h3>Toxicity ends treatment</h3><p>A real oncologist would delay or reduce the next dose instead.</p></div>
+    <div class="card" style="flex:1 1 30%"><h3>Qualitative model</h3><p>Every number documented, but not fitted to patients; fast tumour, stylised "cure". Not dosing advice.</p></div>
+    <div class="card" style="flex:1 1 30%"><h3>Simulator access</h3><p>Hundreds of thousands of simulated days; a clinic would learn offline from records.</p></div>
+    <div class="card" style="flex:1 1 30%"><h3>Statistics</h3><p>5 seeds resolve large differences, not small ones; comparisons are exploratory.</p></div>
+    <div class="card" style="flex:1 1 30%"><h3>Tuning budget</h3><p>8–14 trials per study; tabular methods share Q-learning's settings.</p></div>
+    <div class="card" style="flex:1 1 30%"><h3>Toxicity ends treatment</h3><p>An oncologist would delay or reduce the next dose instead.</p></div>
     <div class="card" style="flex:1 1 30%"><h3>Three dose levels</h3><p>Continuous doses could give finer control.</p></div>
   </div>
-  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span>15</span></div>
+  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span class="num"></span></div>
 </section>
 
-<!-- 16 -->
+<!-- takeaways -->
 <section class="s">
   <div class="kick">Takeaways</div>
   <h2>What we learned</h2>
   <ol style="padding-left:24pt">
-    <li><b>Adaptive policies beat fixed calendars</b> by up to 33 cure points, and come within 2 points of a planner that knows each patient (E1).</li>
-    <li><b>Tabular TD control was the most reliable family</b> — Expected Sarsa (E1) and Double Q-learning (E2) were best.</li>
-    <li><b>Course theory is measurable:</b> double estimators cut overestimation, Dyna-Q needs 4× fewer samples, REINFORCE trades speed for safety.</li>
-    <li><b>Information, not reward, limits performance:</b> a 10× toxicity penalty changed nothing; a designed agent state added 11 cure points under partial observation.</li>
+    <li><b>Adaptive policies beat fixed calendars</b> by up to 34 cure points — and tuned A2C matches a planner that knows each patient (E1).</li>
+    <li><b>Different algorithms reach the same ceiling but fail differently</b> — DQN-type agents are the safest (E2).</li>
+    <li><b>Course theory is measurable:</b> overestimating seeds are the worst, Dyna-Q needs 3.8× fewer samples, tuning changes rankings.</li>
+    <li><b>Information, not reward, limits performance:</b> a 10× penalty changed nothing; a history agent state recovered 12 of 18 lost points (E3).</li>
+    <li><b>The model matters:</b> on the published benchmark, RL can only match max dosing — but with half the drug (E4).</li>
   </ol>
-  <p class="muted" style="margin-top:auto">Code &amp; full report: github.com/HabibNajjar11/RL-project · Questions?</p>
-  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span>16</span></div>
+  <p class="muted" style="margin-top:auto">Code, models &amp; full report: github.com/HabibNajjar11/RL-project · Questions?</p>
+  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span class="num"></span></div>
 </section>
 
 </body>

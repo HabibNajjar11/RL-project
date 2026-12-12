@@ -1,0 +1,32 @@
+{
+  "algo": "A2C",
+  "label": "A2C-default",
+  "exp": "E1",
+  "seed": 2,
+  "steps": 200000,
+  "config": {
+    "learning_rate": 0.0007,
+    "n_steps": 8,
+    "gamma": 0.99,
+    "ent_coef": 0.01,
+    "gae_lambda": 1.0,
+    "net": "small"
+  },
+  "config_file": null,
+  "env_kwargs": {
+    "patient_variability": 0.2
+  },
+  "command": "train.py --exp E1 --algo A2C --name A2C-default --steps 200000 --seed 2",
+  "git_commit": "b50e27d+uncommitted",
+  "versions": {
+    "python": "3.9.6",
+    "gymnasium": "1.1.1",
+    "stable-baselines3": "2.7.1",
+    "torch": "2.8.0",
+    "numpy": "2.0.2",
+    "scipy": "1.13.1",
+    "pandas": "2.3.3",
+    "optuna": "5.0.0"
+  },
+  "finished": "2026-12-12T13:19:44+00:00"
+}

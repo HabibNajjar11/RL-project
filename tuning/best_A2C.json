@@ -1,8 +1,0 @@
-{
-  "learning_rate": 0.00015554206558337575,
-  "gamma": 0.98,
-  "net": "small",
-  "n_steps": 8,
-  "ent_coef": 0.00011115442590133927,
-  "gae_lambda": 0.9
-}

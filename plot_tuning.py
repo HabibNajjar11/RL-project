@@ -1,4 +1,5 @@
-"""Plot every Optuna study: validation return of each trial (trial 0 = hand-picked defaults)."""
+"""Plot every Optuna study: validation return of each trial (trial 0 = hand-picked defaults),
+and write results/tuning_summary.csv (default vs. best trial of every study)."""
 import glob
 import re
 
@@ -7,8 +8,11 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 
-files = sorted(glob.glob("tuning/trials_*.csv"))
-fig, axes = plt.subplots(2, (len(files) + 1) // 2, figsize=(3.6 * ((len(files) + 1) // 2), 6.4), squeeze=False)
+order = {"E1": 0, "E2": 1, "E3": 2}
+files = sorted(glob.glob("tuning/trials_*.csv"), key=lambda f: (order[f[-6:-4]], f))
+ncol = 5
+nrow = -(-len(files) // ncol)
+fig, axes = plt.subplots(nrow, ncol, figsize=(3.3 * ncol, 2.9 * nrow), squeeze=False)
 summary = []
 for ax, f in zip(axes.flat, files):
     name = re.match(r"tuning/trials_(.+)\.csv", f).group(1)
@@ -17,7 +21,8 @@ for ax, f in zip(axes.flat, files):
     ax.plot(df.number, df.value, "o", color="#7f8c8d", ms=4, label="trial")
     ax.plot(df.number, df.value.cummax(), "-", color="#2c3e50", label="best so far")
     ax.plot(0, df.value.iloc[0], "s", color="#e67e22", ms=8, label="defaults (trial 0)")
-    ax.set_title(f"{name.replace('_', ' on ')} ({len(df)} trials)", fontsize=10)
+    ax.set_title(f"{name.replace('_', ' · ')} ({len(df)} trials)", fontsize=10)
+    ax.tick_params(labelsize=8)
     ax.set_xlabel("trial")
     ax.grid(alpha=0.3)
     cure = "user_attrs_cure_rate"
@@ -26,8 +31,8 @@ for ax, f in zip(axes.flat, files):
                         best_cure=df.loc[df.value.idxmax(), cure] if cure in df else None))
 for ax in axes.flat[len(files):]:
     ax.axis("off")
-axes[0, 0].set_ylabel("mean return, 50 validation patients")
-axes[1, 0].set_ylabel("mean return, 50 validation patients")
+for r in range(nrow):
+    axes[r, 0].set_ylabel("validation return\n(mean of 2 seeds)")
 axes[0, 0].legend(fontsize=8)
 fig.tight_layout()
 fig.savefig("figures/tuning.png", dpi=150)
