@@ -31,6 +31,8 @@ if [ "${SMOKE:-0}" = 1 ]; then  # tiny end-to-end check of every entry point, in
   "$PY" train.py --exp E1 --algo DDQN --steps 6000 --seed 0
   "$PY" train.py --exp E1 --algo REINFORCE --steps 2000 --seed 0
   "$PY" dp_oracle.py --exp E1 --n 3
+  "$PY" identify.py --exp E2 --n 2
+  "$PY" train.py --exp E3 --algo A2C --name A2C-ident --steps 2000 --seed 0
   echo "smoke test passed ($T)"; exit 0
 fi
 
@@ -56,7 +58,7 @@ if has tune; then
   echo "$PY tune.py --algo TAB --exp E3 --trials 8"
   echo "$PY tune.py --algo REINFORCE --exp E2 --trials 8"
   echo "$PY tune.py --algo A2C --exp E1 --trials 14"
-  for lab in A2C A2C-hist A2C-trace; do echo "$PY tune.py --algo A2C --exp E3 --name $lab --trials 8"; done
+  for lab in A2C A2C-hist A2C-trace A2C-drug A2C-ident; do echo "$PY tune.py --algo A2C --exp E3 --name $lab --trials 8"; done
   echo "$PY tune.py --algo REINFORCE --exp E1 --trials 10"
 } | run_stage
 $PY plot_tuning.py
@@ -85,10 +87,12 @@ if has train; then
     for pen in 3 30; do
       echo "$PY train.py --exp E2 --algo A2C --name A2C-tox$pen --env '{\"fail_penalty\": $pen}' --steps 300000 --seed $s --config tuning/best_A2C_E2.json"
     done
-    # E3: agent states, each with its own tuned configuration
-    for lab in A2C A2C-hist A2C-trace; do
+    # E3: agent states, each with its own tuned configuration (Sections 5.7-5.8)
+    for lab in A2C A2C-hist A2C-trace A2C-drug A2C-ident; do
       echo "$PY train.py --exp E3 --algo A2C --name $lab --steps 300000 --seed $s --config tuning/best_${lab}_E3.json"
     done
+    # E2 information experiment: same algorithm and hyperparameters, only four extra inputs
+    echo "$PY train.py --exp E2 --algo A2C --name A2C-ident --steps 300000 --seed $s --config tuning/best_A2C_E2.json"
     for lab in DDQN DDQN-trace; do
       echo "$PY train.py --exp E3 --algo DDQN --name $lab --steps 300000 --seed $s --config tuning/best_${lab}_E3.json"
     done
@@ -101,6 +105,16 @@ if has train; then
     echo "$PY train.py --exp E4 --algo A2C --steps 300000 --seed $s --config tuning/best_A2C_E1.json"
     echo "$PY train.py --exp E4 --algo REINFORCE --steps 300000 --seed $s --config tuning/best_REINFORCE_E1.json"
   done
+  # seeds 5-9: the agent-state comparisons of Sections 5.7-5.8 use 10 seeds, they vary a lot
+  for s in 5 6 7 8 9; do
+    for lab in A2C A2C-hist A2C-trace A2C-drug A2C-ident; do
+      echo "$PY train.py --exp E3 --algo A2C --name $lab --steps 300000 --seed $s --config tuning/best_${lab}_E3.json"
+    done
+    echo "$PY train.py --exp E2 --algo A2C --name A2C-ident --steps 300000 --seed $s --config tuning/best_A2C_E2.json"
+    echo "$PY train.py --exp E2 --algo A2C --steps 300000 --seed $s --config tuning/best_A2C_E2.json"
+  done
+  # certainty-equivalent planner: one deterministic run over the 300 E2 test patients
+  echo "$PY identify.py --exp E2"
 } | run_stage
 fi
 

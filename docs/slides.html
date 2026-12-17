@@ -48,7 +48,7 @@
   <div class="kick">Introduction to Reinforcement Learning · Final Project</div>
   <h1>Adaptive chemotherapy dosing<br>with reinforcement learning</h1>
   <p>Can an RL agent cure more simulated patients than a fixed protocol — without poisoning them?</p>
-  <p style="margin-top:28pt">Habib Najjar · Lecturer: Dr. Teddy Lazebnik · December 2026</p>
+  <p style="margin-top:28pt">Habib Najjar · Lior Lihovchky · Ofir Asaf<br>Lecturer: Dr. Teddy Lazebnik · December 2026</p>
 </section>
 
 <!-- 2 -->
@@ -61,7 +61,7 @@
     <div class="col card"><h3>Two ways to fail</h3><p><b class="red">Too strong:</b> healthy cells collapse (toxicity).<br><b>Too weak:</b> the tumour survives.</p></div>
   </div>
   <div class="take">Idea: let an RL agent choose each day's dose from the patient's current state — and learn which choices cure without poisoning, for patients it has never seen.</div>
-  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span class="num"></span></div>
+  <div class="foot"><span>Adaptive chemotherapy dosing with reinforcement learning</span><span class="num"></span></div>
 </section>
 
 <!-- 3 -->
@@ -80,7 +80,30 @@
       <div class="card"><h3>Max dose fails</h3><p>Under daily max dose, healthy cells settle at 0.28 — below the 0.5 limit.</p></div>
     </div>
   </div>
-  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span class="num"></span></div>
+  <div class="foot"><span>Adaptive chemotherapy dosing with reinforcement learning</span><span class="num"></span></div>
+</section>
+
+<!-- structural results -->
+<section class="s">
+  <div class="kick">Theoretical contribution</div>
+  <h2>Three things we can prove about the model</h2>
+  <div class="cols">
+    <div class="col">
+      <div class="card" style="margin-bottom:9pt"><h3>1 · Triangular dynamics</h3><p>The drug depends only on the dose; tumour and healthy cells are independent ODEs driven by the drug. They interact <i>only</i> through it.</p></div>
+      <div class="card" style="margin-bottom:9pt"><h3>2 · The dose trace <i>is</i> the drug level</h3><p>C<sub>t</sub> = ((1−e<sup>−γ</sup>)/γ)·z<sub>t</sub> with z<sub>t</sub> = e<sup>−γ</sup>z<sub>t−1</sub> + u<sub>t−1</sub> — <b>exactly</b>. The hidden drug level is recoverable from the agent's own past doses.</p></div>
+      <div class="card"><h3>3 · The optimal value is monotone</h3><p>V never decreases in healthy cells; V − log<sub>10</sub>T never increases in tumour burden.</p></div>
+    </div>
+    <div class="col" style="flex:0.85">
+      <div class="take" style="margin-top:0"><b>Verified, not asserted.</b> Propositions 1–2 hold to 10<sup>−9</sup>; Proposition 3 holds at <b>all 1,018,440</b> grid points of the planner's value tables. All three are <code>pytest</code> tests in the repository.</div>
+      <p style="margin-top:12pt"><b>And they do real work:</b></p>
+      <ul>
+        <li>Prop. 2 <b>predicts</b> that giving the agent the true drug level is worthless — it is (slide 14)</li>
+        <li>Prop. 1 turns identifying a patient into <b>two 2-parameter fits</b> instead of a 4-parameter search</li>
+        <li>Prop. 3 explains the threshold shape of every learned policy</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Adaptive chemotherapy dosing with reinforcement learning</span><span class="num"></span></div>
 </section>
 
 <!-- parameter sources -->
@@ -97,7 +120,7 @@
     <tr><td>equations</td><td>growth, saturating kill, clearance</td><td>reduced de Pillis &amp; Radunskaya model (2001, 2003)</td></tr>
   </table>
   <p class="muted" style="font-size:14pt; margin-top:8pt">Remaining values (dose levels, horizon, cure threshold) are stated design choices, each with a reason — full table in the report (Table 1).</p>
-  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span class="num"></span></div>
+  <div class="foot"><span>Adaptive chemotherapy dosing with reinforcement learning</span><span class="num"></span></div>
 </section>
 
 <!-- 4 -->
@@ -123,7 +146,7 @@
       <p><b>E3, partial observation:</b> weekly noisy tumour scan, noisy blood count, drug level hidden → a POMDP; the agent must build its own <b>agent state</b> (L1).</p>
     </div>
   </div>
-  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span class="num"></span></div>
+  <div class="foot"><span>Adaptive chemotherapy dosing with reinforcement learning</span><span class="num"></span></div>
 </section>
 
 <!-- 5 -->
@@ -140,7 +163,7 @@
     <tr><td>L1 · Agent state</td><td>S = O · last 7 obs. · designed update u(S, A, O)</td><td>Partial observation (E3)</td></tr>
   </table>
   <p class="muted" style="margin-top:12pt">Baselines: no treatment · max dose · constant low · weekly 3 days on / 4 off · threshold rule (dose while N &gt; 0.75).</p>
-  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span class="num"></span></div>
+  <div class="foot"><span>Adaptive chemotherapy dosing with reinforcement learning</span><span class="num"></span></div>
 </section>
 
 <!-- 6 -->
@@ -153,7 +176,7 @@
     <div class="col card"><h3>Tuning, per experiment</h3><p>Optuna (TPE), <b>2 seeds per trial at the full budget</b>, scored on validation patients; tabular methods tuned too (α, ε, grid). Trial 0 = defaults.</p></div>
   </div>
   <div class="take">Four experiments: <b>E1</b> ±20% patients · <b>E2</b> ±40% · <b>E3</b> ±40% + clinic-like partial observation · <b>E4</b> published benchmark model. 31 automated tests; every model saved with its config, seed and git commit.</div>
-  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span class="num"></span></div>
+  <div class="foot"><span>Adaptive chemotherapy dosing with reinforcement learning</span><span class="num"></span></div>
 </section>
 
 <!-- E1 -->
@@ -236,27 +259,29 @@
 <!-- E2 -->
 <section class="s">
   <div class="kick">Experiment 2 · ±40% patient variability</div>
-  <h2>Four algorithms, one ceiling — different failures</h2>
+  <h2>Four algorithms tie — and a planner reaches the ceiling</h2>
   <div class="cols">
     <div class="col">
       <table>
         <tr><th>Policy</th><th class="n">Cure %</th><th class="n">Toxicity %</th></tr>
         <tr class="ref"><td>DP oracle (knows patient)</td><td class="n">89.7</td><td class="n">0.0</td></tr>
+        <tr class="hl"><td>CE planner (<i>infers</i> patient)</td><td class="n">89.7</td><td class="n">0.0</td></tr>
+        <tr><td>A2C + true parameters</td><td class="n">87.0</td><td class="n">8.5</td></tr>
         <tr class="hl"><td>DQN</td><td class="n">84.2</td><td class="n">4.2</td></tr>
         <tr><td>Q-learning</td><td class="n">84.1</td><td class="n">8.9</td></tr>
         <tr><td>Double DQN</td><td class="n">83.9</td><td class="n">4.4</td></tr>
-        <tr><td>A2C</td><td class="n">83.9</td><td class="n">16.1</td></tr>
+        <tr><td>A2C</td><td class="n">83.6</td><td class="n">16.4</td></tr>
         <tr><td>Expected Sarsa</td><td class="n">82.9</td><td class="n">6.8</td></tr>
         <tr><td>Best fixed protocol</td><td class="n">56.7</td><td class="n">1.0</td></tr>
       </table>
     </div>
     <div class="col" style="flex:0.85">
-      <div class="card" style="margin-bottom:10pt"><h3>Ceiling</h3><p>Even with perfect knowledge only 89.7% are curable; the best agents are ~6 points below.</p></div>
+      <div class="card" style="margin-bottom:10pt"><h3>Ceiling</h3><p>Even with perfect knowledge only 89.7% are curable; the model-free agents sit ~6 points below.</p></div>
       <div class="card" style="margin-bottom:10pt"><h3>Different failures</h3><p>DQN-type agents: ~4% toxicity. A2C: 16% toxicity. Same cure rate.</p></div>
       <div class="card"><h3>Reward ablation</h3><p>Toxicity penalty 3 / 10 / 30 → 16.7 / 16.1 / 16.2% toxicity. The reward weight is not the problem.</p></div>
     </div>
   </div>
-  <div class="foot"><span>5 seeds · 300 test patients · each method tuned for E2</span><span class="num"></span></div>
+  <div class="foot"><span>300 test patients · 5 seeds (10 for A2C) · each method tuned for E2</span><span class="num"></span></div>
 </section>
 
 <!-- E3 -->
@@ -267,19 +292,46 @@
     <div class="col">
       <table>
         <tr><th>A2C agent state</th><th class="n">Cure %</th></tr>
-        <tr><td>S = O (last observation)</td><td class="n">65.9</td></tr>
-        <tr><td>S = u(S, A, O): dose trace</td><td class="n">71.7</td></tr>
-        <tr class="hl"><td>Last 7 observations</td><td class="n">77.7</td></tr>
+        <tr><td>+ true drug level C <i>(ablation)</i></td><td class="n">55.8</td></tr>
+        <tr><td>S = O (last observation)</td><td class="n">66.7</td></tr>
+        <tr><td>S = u(S, A, O): dose trace</td><td class="n">72.7</td></tr>
+        <tr><td>+ true parameters <i>(ablation)</i></td><td class="n">75.2</td></tr>
+        <tr class="hl"><td>Last 7 observations</td><td class="n">79.1</td></tr>
       </table>
-      <p style="margin-top:12pt">Weekly noisy scans, noisy blood counts, drug hidden. The history state recovers <b>12 of the 18 points</b> that partial observation cost A2C.</p>
+      <p style="margin-top:12pt">Weekly noisy scans, noisy blood counts, drug hidden. The history state recovers <b>12 of the 17 points</b> that partial observation cost A2C. 10 seeds each.</p>
     </div>
     <div class="col">
-      <div class="card" style="margin-bottom:10pt"><h3>Learned beats hand-designed</h3><p>A week of raw observations (77.7%) beats our two hand-picked features (71.7%).</p></div>
+      <div class="card" style="margin-bottom:10pt"><h3>Redundant info <i>hurts</i></h3><p>The true drug level is provably reconstructible from past doses (Prop. 2) — adding it costs 11 points.</p></div>
       <div class="card" style="margin-bottom:10pt"><h3>But it hurts Double DQN</h3><p>Dose-trace state: 64.3% → 47.2%, even when tuned for it. State design and algorithm interact (deadly triad?).</p></div>
       <div class="card"><h3>Simple can be strong</h3><p>Tabular Q-learning: 75.5% on the plain observation.</p></div>
     </div>
   </div>
   <div class="foot"><span>E3 patients = E2 patients; oracle still cures 89.7%</span><span class="num"></span></div>
+</section>
+
+<!-- information vs ability -->
+<section class="s">
+  <div class="kick">Information, or the ability to use it?</div>
+  <h2>A planner that identifies the patient reaches the oracle</h2>
+  <div class="cols">
+    <div class="col">
+      <p>We claimed the gap to the oracle is <i>patient uncertainty</i>. So we tested it.</p>
+      <table>
+        <tr><th>On E2</th><th class="n">Cure %</th><th class="n">Tox %</th></tr>
+        <tr><td>A2C (knows nothing)</td><td class="n">83.6</td><td class="n">16.4</td></tr>
+        <tr><td>A2C + <i>true</i> parameters</td><td class="n">87.0</td><td class="n">8.5</td></tr>
+        <tr class="hl"><td>CE planner (<i>infers</i> them)</td><td class="n">89.7</td><td class="n">0.0</td></tr>
+        <tr class="ref"><td>DP oracle (<i>given</i> them)</td><td class="n">89.7</td><td class="n">0.0</td></tr>
+      </table>
+      <p style="font-size:15pt">Identical outcome on <b>all 300 patients</b> as the oracle — same cure, same toxicity, same drug, same days.</p>
+    </div>
+    <div class="col" style="flex:0.9">
+      <div class="card" style="margin-bottom:9pt"><h3>How it works (L3 + L8)</h3><p>Knows the <i>form</i> of the model, not the patient. Each day: refit the four parameters by least squares, re-solve the DP, act greedily. Exact by <b>day 2</b>.</p></div>
+      <div class="card" style="margin-bottom:9pt"><h3>The finding</h3><p>Handing the <i>same</i> knowledge to a model-free learner bought only <b>+3.4</b> points. Planning with it closed the gap entirely.</p></div>
+      <div class="take">The binding constraint is not what the agent <i>knows</i> — it is what it can <i>do</i> with what it knows.</div>
+    </div>
+  </div>
+  <div class="foot"><span>Caveat: the planner is given the model's functional form; the model-free agents are not</span><span class="num"></span></div>
 </section>
 
 <!-- E4 -->
@@ -329,7 +381,7 @@
       <div class="take"><code>docs/demo.html</code> — runs in any browser; the agent is the trained Expected Sarsa policy (simulator verified identical to Python).</div>
     </div>
   </div>
-  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span class="num"></span></div>
+  <div class="foot"><span>Adaptive chemotherapy dosing with reinforcement learning</span><span class="num"></span></div>
 </section>
 
 <!-- limitations -->
@@ -344,7 +396,7 @@
     <div class="card" style="flex:1 1 30%"><h3>Toxicity ends treatment</h3><p>An oncologist would delay or reduce the next dose instead.</p></div>
     <div class="card" style="flex:1 1 30%"><h3>Three dose levels</h3><p>Continuous doses could give finer control.</p></div>
   </div>
-  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span class="num"></span></div>
+  <div class="foot"><span>Adaptive chemotherapy dosing with reinforcement learning</span><span class="num"></span></div>
 </section>
 
 <!-- takeaways -->
@@ -355,11 +407,11 @@
     <li><b>Adaptive policies beat fixed calendars</b> by up to 34 cure points — and tuned A2C matches a planner that knows each patient (E1).</li>
     <li><b>Different algorithms reach the same ceiling but fail differently</b> — DQN-type agents are the safest (E2).</li>
     <li><b>Course theory is measurable:</b> overestimating seeds are the worst, Dyna-Q needs 3.8× fewer samples, tuning changes rankings.</li>
-    <li><b>Information, not reward, limits performance:</b> a 10× penalty changed nothing; a history agent state recovered 12 of 18 lost points (E3).</li>
+    <li><b>Using information beats having it:</b> a 10× toxicity penalty changed nothing; true parameters bought a model-free agent 3.4 points, while a planner that infers them matched the oracle on all 300 patients.</li>
     <li><b>The model matters:</b> on the published benchmark, RL can only match max dosing — but with half the drug (E4).</li>
   </ol>
   <p class="muted" style="margin-top:auto">Code, models &amp; full report: github.com/HabibNajjar11/RL-project · Questions?</p>
-  <div class="foot"><span>Habib Najjar · Adaptive chemotherapy dosing with RL</span><span class="num"></span></div>
+  <div class="foot"><span>Adaptive chemotherapy dosing with reinforcement learning</span><span class="num"></span></div>
 </section>
 
 </body>

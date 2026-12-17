@@ -36,11 +36,11 @@ import dp_oracle as dp
 from agents import load_model, make_env
 from baselines import run_policy
 from chemo_env import ChemoEnv
-from evaluate import COLORS, DP_NAME, curves
+from evaluate import CE_NAME, COLORS, DP_NAME, curves
 from experiments import EXPERIMENTS, TEST_SEED0
 
 torch.set_num_threads(1)
-BASE = {"No treatment", "Max dose", "Constant low", "Weekly 3on/4off", "Threshold rule", DP_NAME}
+BASE = {"No treatment", "Max dose", "Constant low", "Weekly 3on/4off", "Threshold rule", DP_NAME, CE_NAME}
 os.makedirs("results", exist_ok=True)
 os.makedirs("figures", exist_ok=True)
 

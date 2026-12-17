@@ -99,12 +99,55 @@ class DoseTraceState(gym.ObservationWrapper):
         return np.concatenate([obs, [self.z, np.clip(dN, -1, 1)]]).astype(np.float32)
 
 
+class TrueDrugState(gym.ObservationWrapper):
+    """Diagnostic agent state: the observation plus the TRUE hidden drug level C.
+
+    Not a deployable policy -- C is never measured in the clinic. It is an information
+    ablation: by Proposition 2 the dose trace already reconstructs C exactly, so an agent
+    given the true C should do no better than the trace agent. See Section 5.8.
+    """
+
+    def __init__(self, env):
+        super().__init__(env)
+        low = np.concatenate([env.observation_space.low, [0.0]]).astype(np.float32)
+        high = np.concatenate([env.observation_space.high, [5.0]]).astype(np.float32)
+        self.observation_space = spaces.Box(low=low, high=high)
+
+    def observation(self, obs):
+        return np.concatenate([obs, [self.env.unwrapped.state[2]]]).astype(np.float32)
+
+
+class TrueParamsState(gym.ObservationWrapper):
+    """Diagnostic agent state: the observation plus the patient's TRUE parameters.
+
+    Also not deployable -- it hands the agent the patient identity that it would otherwise
+    have to infer. It upper-bounds what any amount of online identification could buy.
+    """
+
+    KEYS = ("r_T", "r_N", "a_T", "a_N")
+
+    def __init__(self, env):
+        super().__init__(env)
+        low = np.concatenate([env.observation_space.low, [0.5] * 4]).astype(np.float32)
+        high = np.concatenate([env.observation_space.high, [1.5] * 4]).astype(np.float32)
+        self.observation_space = spaces.Box(low=low, high=high)
+
+    def observation(self, obs):
+        base = self.env.unwrapped
+        ratios = [base.p[k] / base.base_params[k] for k in self.KEYS]
+        return np.concatenate([obs, ratios]).astype(np.float32)
+
+
 def state_wrapper(label):
     """Agent-state construction implied by a run label (None = S_t = O_t)."""
     if "hist" in label:
         return lambda e: FrameStackObservation(e, stack_size=HIST)
     if "trace" in label:
         return DoseTraceState
+    if "drug" in label:
+        return TrueDrugState
+    if "ident" in label:
+        return TrueParamsState
     return None
 
 

@@ -1,0 +1,36 @@
+{
+  "algo": "A2C",
+  "label": "A2C-ident",
+  "exp": "E3",
+  "seed": 0,
+  "steps": 300000,
+  "config": {
+    "learning_rate": 0.0007,
+    "n_steps": 8,
+    "gamma": 0.99,
+    "ent_coef": 0.01,
+    "gae_lambda": 1.0,
+    "net": "small"
+  },
+  "config_file": "tuning/best_A2C-ident_E3.json",
+  "env_kwargs": {
+    "patient_variability": 0.4,
+    "scan_every": 7,
+    "scan_noise": 0.1,
+    "blood_noise": 0.02,
+    "hide_drug": true
+  },
+  "command": "train.py --exp E3 --algo A2C --name A2C-ident --steps 300000 --seed 0 --config tuning/best_A2C-ident_E3.json",
+  "git_commit": "9418338+uncommitted",
+  "versions": {
+    "python": "3.9.6",
+    "gymnasium": "1.1.1",
+    "stable-baselines3": "2.7.1",
+    "torch": "2.8.0",
+    "numpy": "2.0.2",
+    "scipy": "1.13.1",
+    "pandas": "2.3.3",
+    "optuna": "5.0.0"
+  },
+  "finished": "2026-12-17T10:42:17+00:00"
+}

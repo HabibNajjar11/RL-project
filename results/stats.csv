@@ -20,15 +20,17 @@ E1,McNemar vs DP (majority over seeds),DP oracle (known patient),QL,0.3333333333
 E1,McNemar vs DP (majority over seeds),DP oracle (known patient),REINFORCE-default,5.000000000000004,,,6.103515625e-05,,0.0,15.0
 E1,McNemar vs DP (majority over seeds),DP oracle (known patient),REINFORCE,2.0000000000000018,,,0.03125,,0.0,6.0
 E1,McNemar vs DP (majority over seeds),DP oracle (known patient),SARSA,1.0000000000000009,,,0.25,,0.0,3.0
-E2,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,DQN,A2C,0.26666666666667993,-2.9333333333333376,3.6666666666666576,0.8738542498697612,1.0,,
-E2,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,DQN,DDQN,0.3333333333333286,-2.4000000000000057,3.066666666666663,0.8080202650970498,1.0,,
-E2,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,DQN,DoubleQL,5.933333333333337,2.5333333333333314,9.733333333333334,0.0059241218243544485,0.04146885277048114,,
-E2,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,DQN,DynaQ,13.400000000000006,9.733333333333334,17.335000000000015,1.9962013606336198e-05,0.00015969610885068958,,
-E2,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,DQN,ExpSARSA,1.2666666666666515,-1.4666666666666548,4.066666666666663,0.3141666281411791,1.0,,
-E2,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,DQN,QL,0.13333333333332575,-2.4666666666666686,2.6666666666666714,0.9140526391225294,1.0,,
-E2,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,DQN,REINFORCE,13.200000000000003,7.466666666666669,19.86666666666666,0.008250292814434453,0.04950175688660672,,
-E2,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,DQN,SARSA,2.799999999999997,-0.5333333333333456,6.268333333333338,0.07885138951390637,0.39425694756953183,,
-E2,McNemar vs DP (majority over seeds),DP oracle (known patient),A2C,4.999999999999993,,,6.103515625e-05,,0.0,15.0
+E2,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-ident,A2C,3.4000000000000057,0.4000000000000057,6.86666666666666,0.04009550727202685,0.0801910145440537,,
+E2,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-ident,DDQN,3.0999999999999943,0.565833333333316,5.933333333333323,0.015130353776465712,0.04539106132939714,,
+E2,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-ident,DQN,2.7666666666666657,-0.03333333333333144,5.800000000000011,0.07217623757763277,0.0801910145440537,,
+E2,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-ident,DoubleQL,8.700000000000003,5.13333333333334,12.566666666666663,0.0002997337402160055,0.002397869921728044,,
+E2,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-ident,DynaQ,16.16666666666667,12.265833333333333,20.36666666666666,3.244499970966302e-09,2.9200499738696716e-08,,
+E2,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-ident,ExpSARSA,4.033333333333317,1.5666666666666629,6.766666666666666,0.0005270943168223223,0.0036896602177562557,,
+E2,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-ident,QL,2.8999999999999915,0.46666666666665435,5.466666666666654,0.007137763838352163,0.028551055353408652,,
+E2,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-ident,REINFORCE,15.966666666666669,10.0,22.83333333333333,0.004364306881734237,0.021821534408671184,,
+E2,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-ident,SARSA,5.566666666666663,2.5658333333333303,8.834166666666679,0.0006222174242475258,0.0037333045454851547,,
+E2,McNemar vs DP (majority over seeds),DP oracle (known patient),A2C-ident,0.9999999999999898,,,0.25,,0.0,3.0
+E2,McNemar vs DP (majority over seeds),DP oracle (known patient),A2C,4.666666666666663,,,0.0001220703125,,0.0,14.0
 E2,McNemar vs DP (majority over seeds),DP oracle (known patient),DDQN,4.999999999999993,,,6.103515625e-05,,0.0,15.0
 E2,McNemar vs DP (majority over seeds),DP oracle (known patient),DQN,5.333333333333323,,,3.0517578125e-05,,0.0,16.0
 E2,McNemar vs DP (majority over seeds),DP oracle (known patient),DoubleQL,10.333333333333329,,,9.313225746154785e-10,,0.0,31.0
@@ -37,18 +39,22 @@ E2,McNemar vs DP (majority over seeds),DP oracle (known patient),ExpSARSA,5.6666
 E2,McNemar vs DP (majority over seeds),DP oracle (known patient),QL,5.333333333333323,,,3.0517578125e-05,,0.0,16.0
 E2,McNemar vs DP (majority over seeds),DP oracle (known patient),REINFORCE,18.333333333333325,,,5.551115123125783e-17,,0.0,55.0
 E2,McNemar vs DP (majority over seeds),DP oracle (known patient),SARSA,6.999999999999995,,,9.5367431640625e-07,,0.0,21.0
-E3,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-hist,A2C-trace,5.999999999999986,2.200000000000003,10.066666666666663,0.015160206083399156,0.04548061825019747,,
-E3,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-hist,A2C,11.866666666666646,4.799999999999983,21.60333333333334,0.051606350093271976,0.10321270018654395,,
-E3,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-hist,DDQN-trace,30.533333333333317,23.931666666666672,37.86666666666667,4.122135928732073e-05,0.0003709922335858866,,
-E3,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-hist,DDQN,13.466666666666654,8.398333333333326,19.266666666666666,0.0007596206405469036,0.003798103202734518,,
-E3,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-hist,DoubleQL,10.199999999999989,5.933333333333337,14.666666666666671,0.0010185984288540366,0.004074393715416146,,
-E3,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-hist,DynaQ,11.866666666666674,7.598333333333328,16.4,0.0004006117368357108,0.0028042821578499757,,
-E3,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-hist,ExpSARSA,13.599999999999994,9.333333333333343,18.20000000000001,0.0005123261489649552,0.003073956893789731,,
-E3,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-hist,QL,2.1999999999999886,-1.4016666666666713,5.86666666666666,0.2396783603905101,0.2396783603905101,,
-E3,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-hist,SARSA,14.333333333333321,9.733333333333334,19.133333333333326,0.00013072051256317967,0.0010457641005054373,,
-E3,McNemar vs DP (majority over seeds),DP oracle (known patient),A2C-hist,11.666666666666659,,,5.820766091346741e-11,,0.0,35.0
-E3,McNemar vs DP (majority over seeds),DP oracle (known patient),A2C-trace,15.666666666666663,,,1.4210854715202004e-14,,0.0,47.0
-E3,McNemar vs DP (majority over seeds),DP oracle (known patient),A2C,19.666666666666664,,,3.469446951953614e-18,,0.0,59.0
+E3,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-hist,A2C-drug,23.23333333333334,14.899999999999999,33.767500000000005,0.0006982331979434352,0.002792932791773741,,
+E3,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-hist,A2C-ident,3.90000000000002,-1.8000000000000114,9.900000000000006,0.16609451798778155,0.16609451798778155,,
+E3,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-hist,A2C-trace,6.366666666666674,3.4333333333333367,9.566666666666663,0.0002198394736134441,0.0013190368416806646,,
+E3,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-hist,A2C,12.333333333333343,6.566666666666663,19.100833333333345,0.0024224392471441296,0.007267317741432388,,
+E3,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-hist,DDQN-trace,31.866666666666674,25.300000000000004,39.03333333333333,6.136771523778875e-05,0.00042957400666452126,,
+E3,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-hist,DDQN,14.800000000000011,9.600000000000009,20.699999999999996,0.000360888297501265,0.0018044414875063252,,
+E3,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-hist,DoubleQL,11.533333333333346,7.63333333333334,15.599999999999994,1.8603765361399195e-06,1.6743388825259274e-05,,
+E3,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-hist,DynaQ,13.200000000000031,9.23333333333332,17.60000000000001,1.6778621037308664e-05,0.0001342289682984693,,
+E3,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-hist,ExpSARSA,14.933333333333351,10.965833333333336,19.10083333333333,6.047940701094254e-08,6.65273477120368e-07,,
+E3,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-hist,QL,3.5333333333333456,0.3333333333333286,6.767500000000016,0.017140723040880934,0.03428144608176187,,
+E3,best vs other: cure diff (paired bootstrap CI) + Welch t over seeds,A2C-hist,SARSA,15.666666666666679,11.366666666666674,20.200833333333346,1.1781172489177977e-07,1.1781172489177976e-06,,
+E3,McNemar vs DP (majority over seeds),DP oracle (known patient),A2C-drug,30.666666666666664,,,4.0389678347315804e-28,,0.0,92.0
+E3,McNemar vs DP (majority over seeds),DP oracle (known patient),A2C-hist,7.9999999999999964,,,1.1920928955078125e-07,,0.0,24.0
+E3,McNemar vs DP (majority over seeds),DP oracle (known patient),A2C-ident,12.0,,,2.9103830456733704e-11,,0.0,36.0
+E3,McNemar vs DP (majority over seeds),DP oracle (known patient),A2C-trace,13.99999999999999,,,4.547473508864641e-13,,0.0,42.0
+E3,McNemar vs DP (majority over seeds),DP oracle (known patient),A2C,15.333333333333332,,,2.842170943040401e-14,,0.0,46.0
 E3,McNemar vs DP (majority over seeds),DP oracle (known patient),DDQN-trace,42.99999999999999,,,2.938735877055719e-39,,0.0,129.0
 E3,McNemar vs DP (majority over seeds),DP oracle (known patient),DDQN,24.0,,,4.235164736271502e-22,,0.0,72.0
 E3,McNemar vs DP (majority over seeds),DP oracle (known patient),DoubleQL,22.33333333333333,,,1.3552527156068805e-20,,0.0,67.0

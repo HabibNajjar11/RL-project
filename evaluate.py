@@ -30,6 +30,7 @@ from experiments import EXPERIMENTS, N_TEST, TEST_SEED0
 
 TABULAR = ("QL", "SARSA", "ExpSARSA", "DoubleQL", "DynaQ")
 DP_NAME = "DP oracle (known patient)"
+CE_NAME = "CE planner (identifies patient)"
 COLORS = {"A2C": "#1f77b4", "A2C-hist": "#6baed6", "A2C-trace": "#08306b", "REINFORCE": "#9467bd",
           "DQN": "#ff7f0e", "DQN-default": "#fdae6b", "DDQN": "#d62728", "DDQN-n3": "#8c564b",
           "DDQN-hist": "#e377c2", "DDQN-trace": "#7f7f7f", "QL": "#2ca02c", "SARSA": "#bcbd22",
@@ -153,6 +154,11 @@ def main():
         runs = episodes(exp, policy=pol)
         rows += patient_rows(name, 0, runs)
         examples[name] = runs[0]
+
+    ce_file = f"results/{exp}_ce_per_patient.csv"
+    if os.path.exists(ce_file):  # certainty-equivalent planner (identify.py), one deterministic run
+        ce = pd.read_csv(ce_file)
+        rows += [dict(method=CE_NAME, seed=0, **r) for r in ce.to_dict("records")]
 
     dp_file = f"results/{'E2' if exp == 'E3' else exp}_dp_per_patient.csv"
     if os.path.exists(dp_file):  # the DP planner observes the full state; E3 patients = E2 patients

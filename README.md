@@ -1,6 +1,7 @@
 # Adaptive Chemotherapy Dosing with Reinforcement Learning
 
-Final project, Introduction to Reinforcement Learning (Dr. Teddy Lazebnik) — Habib Najjar.
+Final project, Introduction to Reinforcement Learning (Dr. Teddy Lazebnik).
+Habib Najjar · Lior Lihovchky · Ofir Asaf.
 
 **📄 [Report (PDF)](docs/report.pdf) · 📊 [Slides (PDF)](docs/slides.pdf) · 🎮 [Interactive demo](docs/demo.html)** (download and open in a browser)
 
@@ -22,6 +23,7 @@ the conclusions on the published de Pillis–Radunskaya benchmark model.
 | L10 Deep RL | DQN (replay + target network), Double DQN | `agents.py` (SB3) |
 | L9 Policy gradients | REINFORCE with value baseline; A2C (advantage actor-critic) | `reinforce.py`, `agents.py` |
 | L1 Agent state | S = O · last 7 observations · designed update with a dose trace | `agents.py` |
+| L3 + L8 combined | certainty-equivalent planner: identifies the patient online, re-solves the DP | `identify.py` |
 
 ## Model and where its numbers come from
 
@@ -64,8 +66,9 @@ Patient splits (env seeds): training random · validation 5000–5049 (tuning on
 | DP oracle (knows the patient) | 99.7 / 0.0 | 89.7 / 0.0 | 89.7 / 0.0 |
 | Weekly 3on/4off | 61.0 / 39.0 | 56.0 / 42.7 | 56.0 / 42.7 |
 | Threshold rule | 65.3 / 0.0 | 56.7 / 1.0 | 60.7 / 1.3 |
-| A2C (tuned) | **98.9 / 0.1** | 83.9 / 16.1 | 65.9 / 21.1 |
-| A2C, 7-day history state | – | – | **77.7 / 19.8** |
+| A2C (tuned) | **98.9 / 0.1** | 83.6 / 16.4 | 66.7 / 22.6 |
+| A2C, 7-day history state | – | – | **79.1 / 17.1** |
+| **CE planner** (infers the patient) | – | **89.7 / 0.0** | – |
 | Sarsa | 98.4 / 0.5 | 81.4 / 8.5 | 63.4 / 14.0 |
 | Expected Sarsa | 98.3 / 0.5 | 82.9 / 6.8 | 64.1 / 14.5 |
 | Q-learning | 98.0 / 1.3 | 84.1 / 8.9 | 75.5 / 18.5 |
@@ -77,6 +80,20 @@ Patient splits (env seeds): training random · validation 5000–5049 (tuning on
 
 95% intervals (bootstrap over seeds and patients): `results/<exp>_summary.csv`; per-seed:
 `results/<exp>_seed_table.csv`; statistics: `results/stats.csv`.
+
+### Structural results (Section 3.5 of the report, verified in `tests/test_theory.py`)
+
+1. **Triangular dynamics** — the drug is driven by the dose alone; tumour and healthy cells are
+   independent scalar ODEs driven by the drug. They interact only through it.
+2. **The dose trace *is* the drug level** — `C_t = ((1−e^−γ)/γ)·z_t` with `z_t = e^−γ·z_{t−1} + u_{t−1}`,
+   exactly (error < 1e-6). The hidden drug level is recoverable from the agent's own past doses.
+3. **Monotone value** — the optimal value never decreases in healthy cells, and `V − log10(T)` never
+   increases in tumour burden; checked at all 1,018,440 grid points of the planner's value tables.
+
+These predict the headline ablation: handing an agent the *true* drug level is provably redundant, and
+it costs 11 cure points in E3. Handing it the true patient parameters helps (+3.4 points on E2) but
+leaves it below the oracle — whereas the **certainty-equivalent planner**, which infers those same four
+parameters online (two 2-parameter fits, by result 1), reproduces the oracle on **all 300** E2 patients.
 
 Other findings: the most-overestimating seed of Q-learning, DQN and Double DQN is each algorithm's
 worst seed; Dyna-Q needs 3.8× fewer samples than Q-learning; a 3 / 10 / 30 toxicity penalty gives the
@@ -90,7 +107,7 @@ cure–toxicity trade-off — but DQN does so with less than half the drug.
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 
-pytest                                   # 1) 31 tests, a few seconds
+pytest                                   # 1) 36 tests, a few seconds
 for e in E1 E2 E3 E4; do python evaluate.py --exp $e; done   # 2) all tables from the included
 python analysis.py; python plot_tuning.py                    #    trained models (minutes)
 JOBS=6 bash run_all.sh                   # 3) full re-run: tuning + training + evaluation (~4 h, no GPU)
@@ -109,6 +126,7 @@ python dp_oracle.py --exp E1
 python tune.py --algo A2C --exp E1 --trials 14
 python tabular.py --algo DoubleQL --exp E2 --episodes 15000 --seed 0 --config tuning/best_TAB_E2.json
 python train.py --exp E3 --algo A2C --name A2C-hist --steps 300000 --seed 0 --config tuning/best_A2C-hist_E3.json
+python identify.py --exp E2              # the certainty-equivalent planner on 300 patients
 python make_demo.py                      # rebuilds docs/demo.html from a trained agent
 ```
 
@@ -124,12 +142,13 @@ python make_demo.py                      # rebuilds docs/demo.html from a traine
 | `reinforce.py` | REINFORCE with a learned baseline |
 | `agents.py` | Double DQN, agent-state wrappers, A2C/DQN factories, model loading |
 | `dp_oracle.py` | value-iteration oracle with the known patient model |
+| `identify.py` | certainty-equivalent planner: online identification + DP replanning |
 | `tune.py`, `plot_tuning.py` | per-experiment Optuna search and its figure |
 | `train.py` | training of A2C / REINFORCE / DQN / DDQN |
 | `evaluate.py` | test evaluation, bootstrap intervals → `results/`, `figures/` |
 | `analysis.py` | statistics, overestimation, sample efficiency, policy maps, ablation, summary |
 | `runinfo.py` | run metadata written next to every model |
 | `make_demo.py`, `docs/demo_template.html` | interactive browser demo |
-| `tests/` | 31 automated tests |
+| `tests/` | 36 automated tests, including the three structural results |
 | `run_all.sh` | full pipeline |
 | `docs/` | report and slides (HTML source and PDF), demo |
