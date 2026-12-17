@@ -276,7 +276,7 @@
       </table>
     </div>
     <div class="col" style="flex:0.85">
-      <div class="card" style="margin-bottom:10pt"><h3>Ceiling</h3><p>Even with perfect knowledge only 89.7% are curable; the model-free agents sit ~6 points below.</p></div>
+      <div class="card" style="margin-bottom:10pt"><h3>Why 89.7%, not 100%?</h3><p>The other 10.3% <b>time out</b> — the oracle poisons nobody. Their therapeutic window (a<sub>T</sub>/a<sub>N</sub>) averages <b>1.3</b> vs <b>2.2</b> for curable patients: no schedule clears them safely in 90 days, so the optimal policy stops pushing. 89.7% is what is <i>curable at all</i>.</p></div>
       <div class="card" style="margin-bottom:10pt"><h3>Different failures</h3><p>DQN-type agents: ~4% toxicity. A2C: 16% toxicity. Same cure rate.</p></div>
       <div class="card"><h3>Reward ablation</h3><p>Toxicity penalty 3 / 10 / 30 → 16.7 / 16.1 / 16.2% toxicity. The reward weight is not the problem.</p></div>
     </div>
