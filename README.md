@@ -88,7 +88,8 @@ Patient splits (env seeds): training random · validation 5000–5049 (tuning on
 2. **The dose trace *is* the drug level** — `C_t = ((1−e^−γ)/γ)·z_t` with `z_t = e^−γ·z_{t−1} + u_{t−1}`,
    exactly (error < 1e-6). The hidden drug level is recoverable from the agent's own past doses.
 3. **Monotone value** — the optimal value never decreases in healthy cells, and `V − log10(T)` never
-   increases in tumour burden; checked at all 1,018,440 grid points of the planner's value tables.
+   increases in tumour burden; checked at every adjacent pair across 18 time slices of the planner's
+   61x41x23 value grid - 2,028,600 comparisons, zero violations.
 
 These predict the headline ablation: handing an agent the *true* drug level is provably redundant, and
 it costs 11 cure points in E3. Handing it the true patient parameters helps (+3.4 points on E2) but

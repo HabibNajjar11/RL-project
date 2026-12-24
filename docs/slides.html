@@ -94,7 +94,7 @@
       <div class="card"><h3>3 · The optimal value is monotone</h3><p>V never decreases in healthy cells; V − log<sub>10</sub>T never increases in tumour burden.</p></div>
     </div>
     <div class="col" style="flex:0.85">
-      <div class="take" style="margin-top:0"><b>Verified, not asserted.</b> Propositions 1–2 hold to 10<sup>−9</sup>; Proposition 3 holds at <b>all 1,018,440</b> grid points of the planner's value tables. All three are <code>pytest</code> tests in the repository.</div>
+      <div class="take" style="margin-top:0"><b>Verified, not asserted.</b> Propositions 1–2 hold to 10<sup>−9</sup>; Proposition 3 holds at <b>every one of 2,028,600</b> comparisons across the planner's value tables. All three are <code>pytest</code> tests in the repository.</div>
       <p style="margin-top:12pt"><b>And they do real work:</b></p>
       <ul>
         <li>Prop. 2 <b>predicts</b> that giving the agent the true drug level is worthless — it is (slide 14)</li>
@@ -175,7 +175,7 @@
     <div class="col card"><h3>Seeds &amp; statistics</h3><p><b>5 training seeds</b> per agent; 95% CIs from a hierarchical bootstrap over seeds <i>and</i> patients; paired bootstrap differences; McNemar tests vs. the oracle.</p></div>
     <div class="col card"><h3>Tuning, per experiment</h3><p>Optuna (TPE), <b>2 seeds per trial at the full budget</b>, scored on validation patients; tabular methods tuned too (α, ε, grid). Trial 0 = defaults.</p></div>
   </div>
-  <div class="take">Four experiments: <b>E1</b> ±20% patients · <b>E2</b> ±40% · <b>E3</b> ±40% + clinic-like partial observation · <b>E4</b> published benchmark model. 31 automated tests; every model saved with its config, seed and git commit.</div>
+  <div class="take">Four experiments: <b>E1</b> ±20% patients · <b>E2</b> ±40% · <b>E3</b> ±40% + clinic-like partial observation · <b>E4</b> published benchmark model. 36 automated tests; every model saved with its config, seed and git commit.</div>
   <div class="foot"><span>Adaptive chemotherapy dosing with reinforcement learning</span><span class="num"></span></div>
 </section>
 
