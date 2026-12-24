@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<title>מינון כימותרפיה בלמידת חיזוק — מצגת</title>
+<style>
+  @page { size: 13.333in 7.5in; margin: 0; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  :root { --ink:#1b2631; --muted:#5d6d7e; --line:#d5d8dc; --accent:#1f618d; --green:#1e8449; --red:#b03a2e; --soft:#eef3f8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Arial Hebrew", Arial, sans-serif; color:var(--ink); counter-reset: slide; }
+  .s { width:13.333in; height:7.5in; padding:0.5in 0.65in 0.4in; position:relative; break-after:page;
+       overflow:hidden; display:flex; flex-direction:column; counter-increment: slide; }
+  .en { direction:ltr; display:inline-block; unicode-bidi:embed; }
+  .kick { font-size:12.5pt; letter-spacing:0.05em; color:var(--accent); font-weight:bold; margin-bottom:4pt; }
+  h1 { font-size:33pt; margin:0 0 12pt; line-height:1.2; }
+  h2 { font-size:26pt; margin:0 0 12pt; line-height:1.2; }
+  p, li { font-size:16.5pt; line-height:1.5; }
+  ul, ol { margin:4pt 0; padding-right:22pt; } li { margin-bottom:6pt; }
+  .muted { color:var(--muted); }
+  .foot { position:absolute; bottom:0.2in; right:0.65in; left:0.65in; font-size:10pt; color:var(--muted);
+          display:flex; justify-content:space-between; }
+  .num::after { content: counter(slide); }
+  .cols { display:flex; gap:0.33in; flex:1; min-height:0; } .col { flex:1; min-width:0; }
+  .card { background:var(--soft); border-radius:9px; padding:11pt 13pt; }
+  .card h3 { margin:0 0 5pt; font-size:16pt; color:var(--accent); } .card p { font-size:14.5pt; margin:0; line-height:1.42; }
+  .big { font-size:50pt; font-weight:bold; line-height:1; } .green{color:var(--green)} .red{color:var(--red)} .blue{color:var(--accent)}
+  .imgbox { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; }
+  .imgbox img { max-width:100%; max-height:100%; object-fit:contain; }
+  table { border-collapse:collapse; width:100%; font-size:14.5pt; }
+  th, td { padding:4pt 8pt; border-bottom:1px solid var(--line); text-align:right; }
+  th { border-bottom:2px solid var(--ink); }
+  td.n, th.n { text-align:left; direction:ltr; }
+  tr.hl td { background:#e8f5ee; font-weight:bold; } tr.ref td { color:var(--muted); font-style:italic; }
+  .take { font-size:16pt; background:var(--soft); border-right:5px solid var(--accent); padding:8pt 13pt; margin-top:9pt; }
+  .eq { font-size:17pt; background:var(--soft); border-radius:9px; padding:9pt 14pt; direction:ltr; text-align:center; }
+  .title { justify-content:center; background:linear-gradient(135deg,#1b2631,#1f618d); color:#fff; }
+  .title .kick { color:#aed6f1; } .title h1 { font-size:42pt; } .title p { color:#d6eaf8; font-size:19pt; }
+</style></head><body>
+
+<section class="s title">
+  <div class="kick">מבוא ללמידת חיזוק · פרויקט גמר</div>
+  <h1>מינון כימותרפיה מותאם אישית<br>בעזרת למידת חיזוק</h1>
+  <p>האם סוכן לומד יכול לרפא יותר מטופלים מפרוטוקול קבוע — בלי להרעיל אותם?</p>
+  <p style="margin-top:26pt">חביב נג'אר · ליאור ליהובצ'קי · אופיר אסף<br>מנחה: ד"ר טדי לזבניק · דצמבר 2026</p>
+</section>
+
+<section class="s">
+  <div class="kick">הבעיה</div>
+  <h2>לוח זמנים אחד, מטופלים שונים</h2>
+  <div class="cols" style="flex:0 0 auto">
+    <div class="col card"><h3>פרוטוקול קבוע</h3><p>כימותרפיה ניתנת לפי לוח זמנים קבוע, שנקבע עבור מטופל ממוצע.</p></div>
+    <div class="col card"><h3>מטופלים נבדלים</h3><p>קצב גדילת הגידול ועוצמת הפגיעה ברקמה הבריאה משתנים מאדם לאדם.</p></div>
+    <div class="col card"><h3>שתי דרכים להיכשל</h3><p><b class="red">חזק מדי:</b> התאים הבריאים קורסים (רעילות).<br><b>חלש מדי:</b> הגידול שורד.</p></div>
+  </div>
+  <div class="take">הרעיון: שהסוכן יבחר את המינון היומי לפי מצב המטופל — וילמד אילו בחירות מרפאות בלי להרעיל.</div>
+  <div class="foot"><span>מינון כימותרפיה בלמידת חיזוק</span><span class="num"></span></div>
+</section>
+
+<section class="s">
+  <div class="kick">מודל הסביבה</div>
+  <h2>שלוש משוואות שמתארות מטופל</h2>
+  <div class="cols">
+    <div class="col">
+      <div class="eq">dT/dt = r<sub>T</sub>·T(1−T) − a<sub>T</sub>(1−e<sup>−C</sup>)·T<br>
+                     dN/dt = r<sub>N</sub>·N(1−N) − a<sub>N</sub>(1−e<sup>−C</sup>)·N<br>
+                     dC/dt = u − γ·C</div>
+      <p style="margin-top:9pt"><b>T</b> גידול · <b>N</b> תאים בריאים · <b>C</b> תרופה בגוף · <b>u</b> מינון יומי</p>
+      <p>בכל פרק מוגרל <b>מטופל חדש</b>: הפרמטרים מוכפלים באקראי ב-±20% (E1) או ±40% (E2, E3). הסוכן לא רואה אותם.</p>
+    </div>
+    <div class="col" style="flex:0.8">
+      <div class="card" style="margin-bottom:9pt"><h3>טיפול אפשרי</h3><p>התרופה פוגעת בגידול פי 2 מאשר ברקמה הבריאה.</p></div>
+      <div class="card" style="margin-bottom:9pt"><h3>הפסקות עוזרות</h3><p>הרקמה הבריאה מתאוששת פי 3 מהר מהגידול.</p></div>
+      <div class="card"><h3>מקסימום מרעיל</h3><p>מינון מלא כל יום מוריד את התאים הבריאים ל-0.28 — מתחת לגבול 0.5.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>מינון כימותרפיה בלמידת חיזוק</span><span class="num"></span></div>
+</section>
+
+<section class="s">
+  <div class="kick">מאיפה המספרים</div>
+  <h2>כל מספר — מקור או נימוק</h2>
+  <table style="font-size:13.5pt">
+    <tr><th>המספר</th><th>המשמעות</th><th>המקור או הנימוק</th></tr>
+    <tr><td>קצב גידול 0.10 ליום</td><td>הכפלה בכ-7 ימים</td><td>גידולים מהירים מכפילים בימים (<span class="en">Friberg &amp; Mattson 1997</span>)</td></tr>
+    <tr><td><span class="en">a<sub>T</sub> = 2a<sub>N</sub></span></td><td>התרופה פוגעת בגידול פי 2</td><td>חלון טיפולי צר; הריגת שבר קבוע = <span class="en">log-kill</span> (<span class="en">Skipper 1964</span>)</td></tr>
+    <tr><td><span class="en">N &lt; 0.5</span></td><td>גבול רעילות</td><td>נויטרופניה — הרעילות המגבילה העיקרית (<span class="en">Crawford 2004</span>, <span class="en">CTCAE v5.0</span>)</td></tr>
+    <tr><td>שונות ±20% / ±40%</td><td>מטופלים מגיבים שונה</td><td>שונות גדולה בחשיפה לתרופה (<span class="en">Undevia 2005</span>)</td></tr>
+    <tr><td>המשוואות</td><td>גדילה, הריגה, פינוי</td><td>צורה מצומצמת של <span class="en">de Pillis &amp; Radunskaya</span> (2001, 2003)</td></tr>
+  </table>
+  <div class="take">שאר הערכים הם <b>החלטות תכנון מוצהרות</b>, כל אחת עם נימוק — טבלה 1 בדוח. המודל איכותני ולא מכויל לנתוני מטופלים.</div>
+  <div class="foot"><span>מינון כימותרפיה בלמידת חיזוק</span><span class="num"></span></div>
+</section>
+
+<section class="s">
+  <div class="kick">ניסוח הבעיה</div>
+  <h2>הבעיה כ-<span class="en">MDP</span></h2>
+  <div class="cols">
+    <div class="col">
+      <table>
+        <tr><th>רכיב</th><th>ההגדרה</th></tr>
+        <tr><td>מצב</td><td>גודל גידול (לוג), תאים בריאים, תרופה, יום</td></tr>
+        <tr><td>פעולה</td><td>מינון: אין · חצי (0.5) · מלא (1.0)</td></tr>
+        <tr><td>תגמול יומי</td><td>הקטנת הגידול בלוג − 0.05 × מינון</td></tr>
+        <tr><td>ריפוי</td><td><span class="en">+10</span>, הפרק נגמר</td></tr>
+        <tr><td>רעילות</td><td><span class="en">−10</span>, הפרק נגמר</td></tr>
+        <tr><td>יום 90</td><td>קנס לפי הגידול שנשאר</td></tr>
+      </table>
+    </div>
+    <div class="col" style="flex:0.9">
+      <div class="card" style="margin-bottom:9pt"><h3>למה תגמול לוגריתמי</h3><p>כל הקטנה פי 10 שווה אותו דבר — כך הסוכן לא מזניח את השלב האחרון והקשה של הריפוי.</p></div>
+      <div class="card" style="margin-bottom:9pt"><h3>שלוש סיומות</h3><p>רעילות · ריפוי · סוף 90 יום. כולן <b>סיום משימה</b> — אף אלגוריתם לא מעריך "יום 91" (מכוסה בבדיקות).</p></div>
+      <div class="card"><h3>E3 — מידע חלקי</h3><p>סריקה שבועית רועשת, רמת תרופה נסתרת ← <span class="en">POMDP</span>, והסוכן חייב לבנות <b>מצב סוכן</b>.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>מינון כימותרפיה בלמידת חיזוק</span><span class="num"></span></div>
+</section>
+
+<section class="s">
+  <div class="kick">מתודולוגיה</div>
+  <h2>כל שיטה הגיעה מהקורס</h2>
+  <table style="font-size:14pt">
+    <tr><th>הרצאה</th><th>השיטה בפרויקט</th><th>התפקיד</th></tr>
+    <tr><td>3 · <span class="en">MDP</span> ותכנון דינמי</td><td>איטרציית ערך על המודל <b>הידוע</b> של כל מטופל</td><td>תקרה — מידע מיוחס, לא מדיניות ישימה</td></tr>
+    <tr><td>6 · בקרה ללא מודל</td><td><span class="en">Q-learning, SARSA, Expected SARSA, Double Q-learning</span></td><td>בקרה טבלאית</td></tr>
+    <tr><td>8 · תכנון ומודלים</td><td><span class="en">Dyna-Q</span> — 10 עדכוני תכנון לכל צעד אמיתי</td><td>חיסכון בניסיון</td></tr>
+    <tr><td>10 · למידה עמוקה</td><td><span class="en">DQN</span> (<span class="en">replay</span> + <span class="en">target</span>), <span class="en">Double DQN</span></td><td>קירוב פונקציה</td></tr>
+    <tr><td>9 · שיפוע מדיניות</td><td><span class="en">REINFORCE</span> עם <span class="en">baseline</span>, <span class="en">A2C</span></td><td>למידת מדיניות ישירה</td></tr>
+    <tr><td>1 · מצב סוכן</td><td>תצפית · 7 תצפיות · עדכון מתוכנן עם עקבת מינונים</td><td>מידע חלקי (E3)</td></tr>
+    <tr><td>3 + 8 יחד</td><td><b>סוכן מתכנן</b> — מזהה את המטופל ופותר מחדש</td><td>החידוש שלנו</td></tr>
+  </table>
+  <p class="muted" style="margin-top:7pt; font-size:13.5pt">בסיס להשוואה: ללא טיפול · מקסימום · מינון נמוך קבוע · 3 כן/4 לא · כלל סף.</p>
+  <div class="foot"><span>מינון כימותרפיה בלמידת חיזוק</span><span class="num"></span></div>
+</section>
+
+<section class="s">
+  <div class="kick">מתודולוגיה</div>
+  <h2>מבחן הוגן</h2>
+  <div class="cols" style="flex:0 0 auto">
+    <div class="col card"><h3>קבוצות זרות</h3><p>אימון · 50 מטופלי כיוונון · <b>300 מטופלי מבחן</b> שאף סוכן לא ראה. כל מספר בדוח משם.</p></div>
+    <div class="col card"><h3>זרעים וסטטיסטיקה</h3><p><b>5 זרעים</b> לכל סוכן (10 בהשוואות מצב הסוכן); רווחי סמך ב-<span class="en">bootstrap</span> היררכי על זרעים ומטופלים.</p></div>
+    <div class="col card"><h3>כיוונון לכל ניסוי</h3><p>16 מחקרי <span class="en">Optuna</span>, <b>2 זרעים לכל ניסיון</b> בתקציב מלא. גם השיטות הטבלאיות כוונו.</p></div>
+  </div>
+  <div class="take">4 ניסויים: <b>E1</b> ±20% · <b>E2</b> ±40% · <b>E3</b> מידע חלקי · <b>E4</b> המודל המפורסם. 36 בדיקות אוטומטיות; כל מודל נשמר עם ההגדרות, הזרע וה-<span class="en">commit</span>.</div>
+  <div class="foot"><span>מינון כימותרפיה בלמידת חיזוק</span><span class="num"></span></div>
+</section>
+
+<section class="s">
+  <div class="kick">ניסוי 1 · ±20%</div>
+  <h2>הסוכנים מגיעים לתקרה</h2>
+  <div class="cols" style="flex:0 0 auto; margin-bottom:9pt">
+    <div class="col"><div class="big green">98.9%</div><p><span class="en">A2C</span> ריפא, עם 0.1% רעילות</p></div>
+    <div class="col"><div class="big blue">99.7%</div><p>התכנון ש<i>יודע</i> את המטופל</p></div>
+    <div class="col"><div class="big red">61%</div><p>פרוטוקול שבועי — ו-39% רעילות</p></div>
+    <div class="col"><div class="big" style="color:#7f8c8d">65%</div><p>כלל סף: בטוח אבל איטי (59 יום)</p></div>
+  </div>
+  <div class="imgbox"><img src="../figures/E1_outcomes.png" alt="E1"></div>
+  <div class="foot"><span>5 זרעים · 300 מטופלי מבחן · <span class="en">A2C</span> נבדל מהתקרה ב-2 מטופלים בלבד (לא מובהק)</span><span class="num"></span></div>
+</section>
+
+<section class="s">
+  <div class="kick">ניסוי 1 · מה הסוכנים למדו</div>
+  <h2>להכות חזק, ואז להחזיק</h2>
+  <div class="imgbox"><img src="../figures/E1_trajectories.png" alt="מסלולים"></div>
+  <div class="cols" style="flex:0 0 auto; margin-top:7pt">
+    <div class="col card"><h3>1 · השראה</h3><p>כמה ימי מינון מלא בזמן שהתאים הבריאים גבוהים.</p></div>
+    <div class="col card"><h3>2 · אחזקה</h3><p>בעיקר מינון נמוך — שומר על התאים הבריאים מעט מעל הגבול.</p></div>
+    <div class="col card"><h3>3 · הפסקות</h3><p>ללא מינון ליד הגבול — אין תרופה ב-37%–44% מהימים.</p></div>
+  </div>
+  <div class="foot"><span>אותו מטופל תחת שש מדיניויות — כל האלגוריתמים מגיעים לאותו מבנה</span><span class="num"></span></div>
+</section>
+
+<section class="s">
+  <div class="kick">הרצאות 6 ו-8</div>
+  <h2>תכנון חוסך ניסיון; <span class="en">on-policy</span> יציב יותר</h2>
+  <div class="imgbox"><img src="../figures/E1_learning_curves.png" alt="עקומות למידה"></div>
+  <div class="cols" style="flex:0 0 auto; margin-top:7pt">
+    <div class="col card"><h3><span class="en">Dyna-Q</span>: פי 3.8 פחות ניסיון</h3><p>עובר את כלל הסף אחרי 38,000 צעדים לעומת 146,000 — כל צעד אמיתי מנוצל 10 פעמים דרך המודל הנלמד.</p></div>
+    <div class="col card"><h3><span class="en">SARSA</span> ו-<span class="en">Expected SARSA</span></h3><p>הזרעים הכי עקביים (97–99%). היעד שלהם מתמחר את הסיכון של מינוני חקר ליד גבול הרעילות.</p></div>
+  </div>
+  <div class="foot"><span>עקומות למידה ב-E1, ממוצע ± סטיית תקן על 5 זרעים</span><span class="num"></span></div>
+</section>
+
+<section class="s">
+  <div class="kick">הרצאות 6 ו-10 · הטיית מקסימיזציה</div>
+  <h2>סוכן שמעריך ביתר — מרעיל מטופלים</h2>
+  <div class="cols">
+    <div class="col" style="flex:1.2"><div class="imgbox" style="height:100%"><img src="../figures/overestimation.png" alt="הטיה"></div></div>
+    <div class="col">
+      <p>מדדנו בפועל את ההפרש בין מה שהסוכן <b>חשב</b> שירוויח לבין מה שבאמת הרוויח:</p>
+      <ul>
+        <li><span class="en">Q-learning</span> <b class="red">‎+0.23</b> ← <span class="en">Double Q-learning</span> <b class="green">‎−0.44</b></li>
+        <li><span class="en">DQN</span> <b class="red">‎+0.96</b> ← <span class="en">Double DQN</span> <b>‎+0.82</b></li>
+        <li>בכל אלגוריתם: <b>הזרע שהעריך ביתר הכי הרבה הוא הזרע הגרוע ביותר</b></li>
+      </ul>
+      <div class="take">סוכן שמעריך יתר על המידה מינונים אגרסיביים — דוחף מטופלים מעבר לגבול הרעילות.</div>
+    </div>
+  </div>
+  <div class="foot"><span>E1 · 100 מטופלי מבחן לכל זרע · 5 זרעים</span><span class="num"></span></div>
+</section>
+
+<section class="s">
+  <div class="kick">תרומה תיאורטית</div>
+  <h2>שלוש טענות שהוכחנו על המודל</h2>
+  <div class="cols">
+    <div class="col">
+      <div class="card" style="margin-bottom:8pt"><h3>1 · המשוואות מנותקות</h3><p>הגידול והרקמה הבריאה מושפעים זה מזה <i>רק</i> דרך התרופה.</p></div>
+      <div class="card" style="margin-bottom:8pt"><h3>2 · עקבת המינונים <i>היא</i> רמת התרופה</h3><p><span class="en">C<sub>t</sub> = ((1−e<sup>−γ</sup>)/γ)·z<sub>t</sub></span> — <b>בדיוק</b>. רמת התרופה הנסתרת ניתנת לשחזור מהמינונים של הסוכן עצמו.</p></div>
+      <div class="card"><h3>3 · פונקציית הערך מונוטונית</h3><p>יותר תאים בריאים — אף פעם לא גרוע יותר.</p></div>
+    </div>
+    <div class="col" style="flex:0.85">
+      <div class="take" style="margin-top:0"><b>נבדק, לא הוכרז.</b> טענות 1–2 עד <span class="en">10<sup>−9</sup></span>; טענה 3 ב-<b>כל 2,028,600 ההשוואות</b> בטבלאות הערך של התכנון. שלושתן בדיקות <span class="en">pytest</span> בקוד.</div>
+      <p style="margin-top:10pt"><b>והן עושות עבודה אמיתית:</b></p>
+      <ul>
+        <li>טענה 2 <b>חוזה</b> שמתן רמת התרופה לסוכן יהיה חסר תועלת — וכך יצא (שקף 14)</li>
+        <li>טענה 1 הופכת זיהוי מטופל לשתי בעיות של 2 נעלמים במקום 4</li>
+        <li>טענה 3 מסבירה את צורת הסף של כל מדיניות שנלמדה</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>מינון כימותרפיה בלמידת חיזוק</span><span class="num"></span></div>
+</section>
+
+<section class="s">
+  <div class="kick">ניסוי 2 · ±40%</div>
+  <h2>ארבעה אלגוריתמים שווים — ומתכנן שמגיע לתקרה</h2>
+  <div class="cols">
+    <div class="col">
+      <table>
+        <tr><th>מדיניות</th><th class="n">ריפוי %</th><th class="n">רעילות %</th></tr>
+        <tr class="ref"><td>תכנון ש<i>יודע</i> את המטופל</td><td class="n">89.7</td><td class="n">0.0</td></tr>
+        <tr class="hl"><td>המתכנן שלנו (<i>מזהה</i> לבד)</td><td class="n">89.7</td><td class="n">0.0</td></tr>
+        <tr><td><span class="en">A2C</span> + הפרמטרים האמיתיים</td><td class="n">87.0</td><td class="n">8.5</td></tr>
+        <tr><td><span class="en">DQN</span></td><td class="n">84.2</td><td class="n">4.2</td></tr>
+        <tr><td><span class="en">Q-learning</span></td><td class="n">84.1</td><td class="n">8.9</td></tr>
+        <tr><td><span class="en">A2C</span></td><td class="n">83.6</td><td class="n">16.4</td></tr>
+        <tr><td>הפרוטוקול הקבוע הטוב ביותר</td><td class="n">56.7</td><td class="n">1.0</td></tr>
+      </table>
+    </div>
+    <div class="col" style="flex:0.85">
+      <div class="card" style="margin-bottom:8pt"><h3>למה 89.7% ולא 100%?</h3><p>ה-10.3% הנותרים <b>לא</b> מורעלים — הם מגיעים ליום 90 בחיים עם גידול. חלון הטיפול שלהם <b>1.3</b> מול <b>2.2</b>: אי אפשר לרפא אותם בבטחה, והתכנון האופטימלי בוחר לא ללחוץ.</p></div>
+      <div class="card"><h3>כישלונות שונים</h3><p>סוכני <span class="en">DQN</span>: כ-4% רעילות. <span class="en">A2C</span>: 16%. אותו שיעור ריפוי.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>300 מטופלי מבחן · כל שיטה כווננה ל-E2</span><span class="num"></span></div>
+</section>
+
+<section class="s">
+  <div class="kick">ניסוי 3 · מידע חלקי</div>
+  <h2>מצב סוכן טוב מחזיר מידע שאבד</h2>
+  <div class="cols">
+    <div class="col">
+      <table>
+        <tr><th>מצב הסוכן של <span class="en">A2C</span></th><th class="n">ריפוי %</th></tr>
+        <tr><td>+ <b>רמת התרופה האמיתית</b> <i>(אבלציה)</i></td><td class="n">55.8</td></tr>
+        <tr><td>רק התצפית</td><td class="n">66.7</td></tr>
+        <tr><td>+ עקבת מינונים</td><td class="n">72.7</td></tr>
+        <tr><td>+ הפרמטרים האמיתיים <i>(אבלציה)</i></td><td class="n">75.2</td></tr>
+        <tr class="hl"><td>7 התצפיות האחרונות</td><td class="n">79.1</td></tr>
+      </table>
+      <p style="margin-top:10pt; font-size:15pt">סריקה שבועית רועשת, רמת תרופה נסתרת. ההיסטוריה מחזירה <b>12 מתוך 17 הנקודות</b> שאבדו. 10 זרעים לכל שורה.</p>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:8pt"><h3>מידע מיותר <i>מזיק</i></h3><p>לפי טענה 2 רמת התרופה כבר ניתנת לשחזור מהמינונים — ולכן הוספתה לא תורמת מידע, רק מגדילה את הקלט ועולה 11 נקודות.</p></div>
+      <div class="card"><h3>וזה מזיק ל-<span class="en">Double DQN</span></h3><p>עקבת מינונים: 64.3% ← 47.2%, גם אחרי כיוונון ייעודי. עיצוב מצב הסוכן והאלגוריתם חייבים להיבחר יחד.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>אותם מטופלים כמו E2 · התקרה עדיין 89.7%</span><span class="num"></span></div>
+</section>
+
+<section class="s">
+  <div class="kick">מידע, או היכולת להשתמש בו?</div>
+  <h2>מתכנן שמזהה את המטופל מגיע לתקרה</h2>
+  <div class="cols">
+    <div class="col">
+      <p>טענו שהפער מהתקרה הוא <i>אי-ידיעת המטופל</i>. אז בדקנו.</p>
+      <table>
+        <tr><th>ב-E2</th><th class="n">ריפוי %</th><th class="n">רעילות %</th></tr>
+        <tr><td><span class="en">A2C</span> (לא יודע כלום)</td><td class="n">83.6</td><td class="n">16.4</td></tr>
+        <tr><td><span class="en">A2C</span> + הפרמטרים <i>במתנה</i></td><td class="n">87.0</td><td class="n">8.5</td></tr>
+        <tr class="hl"><td>המתכנן (<i>מגלה</i> אותם)</td><td class="n">89.7</td><td class="n">0.0</td></tr>
+        <tr class="ref"><td>התקרה (<i>מקבלת</i> אותם)</td><td class="n">89.7</td><td class="n">0.0</td></tr>
+      </table>
+      <p style="font-size:14.5pt">אותה תוצאה בדיוק ב<b>כל 300 המטופלים</b> — אותו ריפוי, רעילות, כמות תרופה וימים.</p>
+    </div>
+    <div class="col" style="flex:0.9">
+      <div class="card" style="margin-bottom:8pt"><h3>איך זה עובד (הרצאות 3 ו-8)</h3><p>יודע את <i>צורת</i> המודל, לא את המטופל. כל יום: הערכה מחדש של 4 פרמטרים, פתרון מחדש של התכנון, פעולה. <b>מדויק עד יום 2</b>.</p></div>
+      <div class="card" style="margin-bottom:8pt"><h3>הממצא</h3><p>אותו ידע בדיוק נתן לסוכן לומד רק <b>+3.4</b> נקודות. תכנון איתו סגר את כל הפער.</p></div>
+      <div class="take">המגבלה היא לא מה שהסוכן <i>יודע</i> — אלא מה הוא מסוגל <i>לעשות</i> עם זה.</div>
+    </div>
+  </div>
+  <div class="foot"><span>הסתייגות: המתכנן מקבל את צורת המודל; הסוכנים הלומדים לא</span><span class="num"></span></div>
+</section>
+
+<section class="s">
+  <div class="kick">ניסוי 4 · המודל המפורסם</div>
+  <h2>למה בנינו מודל משלנו</h2>
+  <div class="cols">
+    <div class="col">
+      <p>המודל של <span class="en">de Pillis &amp; Radunskaya</span> עם הפרמטרים המפורסמים, מטופלים ±10%:</p>
+      <table>
+        <tr><th>מדיניות</th><th class="n">ריפוי %</th><th class="n">תרופה</th></tr>
+        <tr><td>ללא טיפול</td><td class="n">44.7</td><td class="n">0</td></tr>
+        <tr><td>מינון מקסימלי כל יום</td><td class="n">61.0</td><td class="n">47.4</td></tr>
+        <tr><td><span class="en">A2C</span></td><td class="n">61.5</td><td class="n">42.0</td></tr>
+        <tr class="hl"><td><span class="en">DQN</span></td><td class="n">61.3</td><td class="n">20.9</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:8pt"><h3>המערכת החיסונית מכריעה</h3><p>45% מחלימים בלי תרופה כלל, והגידול — לא התרופה — גורם לרוב הנזק.</p></div>
+      <div class="card" style="margin-bottom:8pt"><h3>אין מה לנצח</h3><p>כל הסוכנים מתכנסים למינון מקסימלי — אין שם פשרה בין ריפוי לרעילות.</p></div>
+      <div class="card"><h3>אבל פחות תרופה</h3><p><span class="en">DQN</span> משיג את אותו ריפוי עם <b>פחות מחצי</b> כמות התרופה.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>כל 9 האלגוריתמים · 5 זרעים · 300 מטופלי מבחן</span><span class="num"></span></div>
+</section>
+
+<section class="s">
+  <div class="kick">כל הניסויים</div>
+  <h2>מדיניות מסתגלת מנצחת לוח זמנים קבוע</h2>
+  <div class="imgbox"><img src="../figures/summary.png" alt="סיכום"></div>
+  <div class="foot"><span>שיעור ריפוי · 5 זרעים · רווחי סמך 95% · הקו המקווקו = התקרה</span><span class="num"></span></div>
+</section>
+
+<section class="s">
+  <div class="kick">מגבלות</div>
+  <h2>מה המחקר הזה לא מראה</h2>
+  <div class="cols" style="flex:0 0 auto; flex-wrap:wrap; gap:0.22in">
+    <div class="card" style="flex:1 1 30%"><h3>מודל איכותני</h3><p>כל מספר מתועד, אך לא מכויל למטופלים. לא המלצה קלינית.</p></div>
+    <div class="card" style="flex:1 1 30%"><h3>גישה לסימולטור</h3><p>מאות אלפי ימים מדומים; מערכת אמיתית הייתה לומדת מרשומות.</p></div>
+    <div class="card" style="flex:1 1 30%"><h3>סטטיסטיקה</h3><p>5 זרעים מבחינים בהבדלים גדולים, לא קטנים. ההשוואות חוקרות.</p></div>
+    <div class="card" style="flex:1 1 30%"><h3>תקציב כיוונון</h3><p>8–14 ניסיונות לכל מחקר; השיטות הטבלאיות חולקות הגדרות.</p></div>
+    <div class="card" style="flex:1 1 30%"><h3>רעילות עוצרת טיפול</h3><p>רופא היה דוחה או מקטין מנה במקום להפסיק.</p></div>
+    <div class="card" style="flex:1 1 30%"><h3>המתכנן מקבל את צורת המודל</h3><p>ולכן הוא מכשיר מדידה, לא מתחרה הוגן.</p></div>
+  </div>
+  <div class="foot"><span>מינון כימותרפיה בלמידת חיזוק</span><span class="num"></span></div>
+</section>
+
+<section class="s">
+  <div class="kick">סיכום</div>
+  <h2>מה למדנו</h2>
+  <ol style="padding-right:24pt">
+    <li><b>מדיניות מסתגלת מנצחת לוח זמנים קבוע</b> בעד 34 נקודות ריפוי — ו-<span class="en">A2C</span> מכוונן שווה לתכנון שיודע את המטופל (E1).</li>
+    <li><b>אלגוריתמים שונים מגיעים לאותה תקרה אבל נכשלים אחרת</b> — סוכני <span class="en">DQN</span> הם הבטוחים ביותר (E2).</li>
+    <li><b>תיאוריית הקורס ניתנת למדידה:</b> הערכת יתר מנבאת את הזרעים הגרועים, ו-<span class="en">Dyna-Q</span> חוסך פי 3.8 ניסיון.</li>
+    <li><b>לדעת זה לא מספיק — צריך לדעת להשתמש:</b> פרמטרים אמיתיים נתנו לסוכן לומד 3.4 נקודות; מתכנן שמגלה אותם הגיע לתקרה בכל 300 המטופלים.</li>
+    <li><b>המודל קובע:</b> במודל המפורסם אפשר רק להשוות למינון מקסימלי — אבל עם חצי מהתרופה (E4).</li>
+  </ol>
+  <p class="muted" style="margin-top:auto">קוד, מודלים ודוח מלא: <span class="en">github.com/HabibNajjar11/RL-project</span> · שאלות?</p>
+  <div class="foot"><span>חביב נג'אר · ליאור ליהובצ'קי · אופיר אסף</span><span class="num"></span></div>
+</section>
+
+</body></html>

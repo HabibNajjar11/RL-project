@@ -5,6 +5,8 @@ Habib Najjar · Lior Lihovchky · Ofir Asaf.
 
 **📄 [Report (PDF)](docs/report.pdf) · 📊 [Slides (PDF)](docs/slides.pdf) · 🎮 [Interactive demo](docs/demo.html)** (download and open in a browser)
 
+Hebrew versions of the write-up and the talk: [`hebrewdocs/`](hebrewdocs/).
+
 An RL agent chooses a daily chemotherapy dose for a simulated patient. It must eradicate the tumour
 without letting healthy cells drop below a toxicity limit. Every episode is a new patient with random
 parameters, so a fixed schedule that suits one patient poisons another. Using only methods taught in
@@ -153,3 +155,4 @@ python make_demo.py                      # rebuilds docs/demo.html from a traine
 | `tests/` | 36 automated tests, including the three structural results |
 | `run_all.sh` | full pipeline |
 | `docs/` | report and slides (HTML source and PDF), demo |
+| `hebrewdocs/` | Hebrew guide and slides (PDF + HTML source) |
