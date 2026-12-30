@@ -1,10 +1,10 @@
-"""Evaluate baselines, the DP reference and every trained agent (every seed) on the same
-300 TEST patients (env seeds 10000..10299, never used for training or tuning).
+"""Evaluate the baselines, the planners and every trained agent on the same 300 test patients.
 
 Writes
   results/<exp>_per_patient.csv   one row per (method, seed, patient)
   results/<exp>_per_seed.csv      one row per (method, seed)
-  results/<exp>_summary.csv       mean, std and 95% t-interval over seeds
+  results/<exp>_summary.csv       mean, std, t-intervals and bootstrap intervals (_lo, _hi)
+  results/<exp>_seed_table.csv    cure and toxicity per seed
   figures/<exp>_outcomes.png, <exp>_trajectories.png, <exp>_learning_curves.png
 
 Usage: python evaluate.py --exp E1
@@ -32,14 +32,17 @@ TABULAR = ("QL", "SARSA", "ExpSARSA", "DoubleQL", "DynaQ")
 DP_NAME = "DP oracle (known patient)"
 CE_NAME = "CE planner (identifies patient)"
 COLORS = {"A2C": "#1f77b4", "A2C-hist": "#6baed6", "A2C-trace": "#08306b", "REINFORCE": "#9467bd",
-          "DQN": "#ff7f0e", "DQN-default": "#fdae6b", "DDQN": "#d62728", "DDQN-n3": "#8c564b",
-          "DDQN-hist": "#e377c2", "DDQN-trace": "#7f7f7f", "QL": "#2ca02c", "SARSA": "#bcbd22",
-          "ExpSARSA": "#17becf", "DoubleQL": "#98df8a", "DynaQ": "#006d2c",
-          "A2C-tox3": "#c6dbef", "A2C-tox30": "#3182bd"}
+          "DQN": "#ff7f0e", "DDQN": "#d62728", "DDQN-trace": "#7f7f7f", "QL": "#2ca02c",
+          "SARSA": "#bcbd22", "ExpSARSA": "#17becf", "DoubleQL": "#98df8a", "DynaQ": "#006d2c"}
+NAMES = {DP_NAME: "DP oracle", CE_NAME: "CE planner", "QL": "Q-learning", "SARSA": "Sarsa",
+         "ExpSARSA": "Expected Sarsa", "DoubleQL": "Double Q-learning", "DynaQ": "Dyna-Q",
+         "DDQN": "Double DQN", "DDQN-trace": "Double DQN + trace", "A2C-hist": "A2C + history",
+         "A2C-trace": "A2C + trace", "A2C-drug": "A2C + true drug", "A2C-ident": "A2C + true params",
+         "A2C-default": "A2C (default)", "REINFORCE-default": "REINFORCE (default)"}
 
 
 def label_of(path):
-    return re.match(r".*/(.+)_s(\d+)\.", path).groups()
+    return re.match(r"(.+)_s(\d+)\.", os.path.basename(path)).groups()
 
 
 def episodes(exp, policy=None, model=None, label=""):
@@ -85,7 +88,7 @@ def summarize(per_seed):
 
 
 def hierarchical_bootstrap(per_patient, B=4000, seed=0):
-    """95% intervals for cure% and toxicity% that include BOTH sources of variation:
+    """95% intervals for cure% and toxicity% that include both sources of variation:
     resample training seeds with replacement, then patients within each resampled seed.
     Deterministic policies (baselines, DP) have one 'seed', so only patients are resampled."""
     rng = np.random.default_rng(seed)
@@ -116,7 +119,7 @@ def read_curve(path):
 def curves(exp):
     grid = defaultdict(list)
     for p in sorted(glob.glob(f"logs/{exp}/*_s*")):
-        m = re.match(r".*/(.+)_s\d+(\.monitor\.csv|\.csv)?$", p)
+        m = re.match(r"(.+)_s\d+(\.monitor\.csv|\.csv)?$", os.path.basename(p))
         if m:
             grid[m.group(1)].append(read_curve(p))
     return grid
@@ -131,7 +134,7 @@ def plot_curves(ax, grid, labels, ref, title):
         xs = np.linspace(0, xmax, 200)
         ys = np.array([np.interp(xs, s, pd.Series(r).rolling(200, min_periods=1).mean().values)
                        for s, r in runs])
-        ax.plot(xs, ys.mean(0), label=f"{label} (n={len(runs)})", color=COLORS.get(label))
+        ax.plot(xs, ys.mean(0), label=f"{NAMES.get(label, label)} (n={len(runs)})", color=COLORS.get(label))
         ax.fill_between(xs, ys.mean(0) - ys.std(0), ys.mean(0) + ys.std(0), alpha=0.15,
                         color=COLORS.get(label))
     ax.axhline(ref, ls="--", c="gray", lw=1, label="Threshold rule")
@@ -145,7 +148,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--exp", choices=list(EXPERIMENTS), default="E1")
     ap.add_argument("--workers", type=int, default=8)
-    exp = ap.parse_args().exp
+    args = ap.parse_args()
+    exp = args.exp
     os.makedirs("results", exist_ok=True)
     os.makedirs("figures", exist_ok=True)
 
@@ -156,18 +160,18 @@ def main():
         examples[name] = runs[0]
 
     ce_file = f"results/{exp}_ce_per_patient.csv"
-    if os.path.exists(ce_file):  # certainty-equivalent planner (identify.py), one deterministic run
+    if os.path.exists(ce_file):
         ce = pd.read_csv(ce_file)
         rows += [dict(method=CE_NAME, seed=0, **r) for r in ce.to_dict("records")]
 
     dp_file = f"results/{'E2' if exp == 'E3' else exp}_dp_per_patient.csv"
-    if os.path.exists(dp_file):  # the DP planner observes the full state; E3 patients = E2 patients
+    if os.path.exists(dp_file):  # E3 reuses the E2 patients
         dp = pd.read_csv(dp_file)
         rows += [dict(method=DP_NAME, seed=0, **r) for r in dp.to_dict("records")]
 
     paths = sorted(glob.glob(f"models/{exp}/*_s*.zip") + glob.glob(f"models/{exp}/*_s*.npz")
                    + glob.glob(f"models/{exp}/*_s*.pt"))
-    with Pool(ap.parse_args().workers) as pool:
+    with Pool(args.workers) as pool:
         for label, seed, runs in pool.imap(eval_model, [(exp, p) for p in paths]):
             rows += patient_rows(label, seed, runs)
             if seed == 0:
@@ -187,7 +191,6 @@ def main():
         agg[f"{k}_lo"] = [boot[(m, k)][0] for m in agg.index]
         agg[f"{k}_hi"] = [boot[(m, k)][1] for m in agg.index]
     agg.to_csv(f"results/{exp}_summary.csv")
-    # per-seed table of the learned agents (cure% / toxicity% on the 300 test patients, every seed)
     learned = per_seed[per_seed.method.isin([m for m in agg.index if agg.loc[m, "n_seeds"] > 1])]
     (learned.pivot(index="method", columns="seed", values="cure").round(1)
      .join(learned.pivot(index="method", columns="seed", values="toxicity").round(1), lsuffix="_cure",
@@ -199,7 +202,7 @@ def main():
         print(f"   {meth:26s} {r.cure_mean:5.1f} {ci('cure')}  {r.toxicity_mean:5.1f} {ci('toxicity')}  "
               f"{r.days_to_cure_mean:5.1f}  {r.drug_mean:5.1f}  {r.ret_mean:6.2f}")
 
-    # ---------- Figure: outcome bars (mean ± 95% CI over seeds) ----------
+    # outcome bars
     show = [m for m in agg.index if m != "No treatment" and "tox" not in m]
     fig, ax = plt.subplots(figsize=(max(10, 0.62 * len(show)), 4.6))
     x = np.arange(len(show))
@@ -208,46 +211,44 @@ def main():
     ax.bar(x - 0.2, a.cure_mean, 0.4, yerr=err("cure"), capsize=2, label="cured %", color="#27ae60")
     ax.bar(x + 0.2, a.toxicity_mean, 0.4, yerr=err("toxicity"), capsize=2, label="toxicity %",
            color="#c0392b")
-    ax.set_xticks(x, [s.replace(" (known patient)", "\n(known patient)") for s in show], rotation=35,
+    ax.set_xticks(x, [NAMES.get(s, s) for s in show], rotation=35,
                   ha="right", fontsize=9)
     ax.set_ylim(0, 105)
     ax.set_ylabel("% of 300 test patients")
     var = int(100 * EXPERIMENTS[exp]["patient_variability"])
-    ax.set_title(f"{exp}: outcomes on unseen test patients (±{var}% parameters); error bars = 95% bootstrap CI (seeds x patients)")
+    ax.set_title(f"{exp}: outcomes on test patients (±{var}%); error bars: 95% bootstrap CI")
     ax.legend()
     ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()
     fig.savefig(f"figures/{exp}_outcomes.png", dpi=150)
 
-    # ---------- Figure: one test patient under several policies ----------
+    # one test patient under several policies
     cand = ["Weekly 3on/4off", "Threshold rule", "QL", "DynaQ", "DDQN", "A2C", "A2C-trace", "REINFORCE"]
     show = [s for s in cand if s in examples][:6]
-    fig, axes = plt.subplots(3, len(show), figsize=(3.4 * len(show), 7.8), sharex=True, sharey="row")
+    fig, axes = plt.subplots(3, len(show), figsize=(2.3 * len(show), 6.4), sharex=True, sharey="row")
+    n_min = make_env(EXPERIMENTS[exp]).unwrapped.N_min
     for j, name in enumerate(show):
         tr = examples[name]
         days = np.arange(len(tr["T"]))
         axes[0, j].semilogy(days, tr["T"], color="#c0392b")
         axes[0, j].axhline(1e-3, ls="--", c="gray", lw=0.8)
-        axes[0, j].set_title(f"{name}\n({tr['outcome']}, day {tr['days']})", fontsize=10)
+        axes[0, j].set_title(f"{NAMES.get(name, name)}\n({tr['outcome']}, day {tr['days']})", fontsize=11)
         axes[1, j].plot(days, tr["N"], color="#2471a3")
-        axes[1, j].axhline(make_env(EXPERIMENTS[exp]).unwrapped.N_min, ls="--", c="gray", lw=0.8)
+        axes[1, j].axhline(n_min, ls="--", c="gray", lw=0.8)
         axes[2, j].bar(days[1:], tr["dose"], color="#7d3c98", width=0.9)
         axes[2, j].set_xlabel("day")
-    axes[0, 0].set_ylabel("tumor T (log)")
+    axes[0, 0].set_ylabel("tumour T (log)")
     axes[1, 0].set_ylabel("healthy cells N")
     axes[2, 0].set_ylabel("daily dose u")
-    fig.suptitle(f"{exp}: the same test patient under each policy (dashed: cure level / toxicity limit)")
     fig.tight_layout()
     fig.savefig(f"figures/{exp}_trajectories.png", dpi=150)
 
-    # ---------- Figure: learning curves ----------
+    # learning curves
     grid = curves(exp)
-    if not grid:  # raw training logs are not shipped with the repository: keep the existing figure
-        print("no training logs found -> learning-curve figure left unchanged")
-        print("figures saved")
+    if not grid:  # training logs are not in the repository, so keep the existing figure
+        print("no training logs found, learning-curve figure left unchanged")
         return
-    deep = [l for l in ["A2C", "A2C-hist", "A2C-trace", "REINFORCE", "DQN", "DQN-default", "DDQN",
-                        "DDQN-n3", "DDQN-hist", "DDQN-trace"] if l in grid]
+    deep = [l for l in ["A2C", "A2C-hist", "A2C-trace", "REINFORCE", "DQN", "DDQN", "DDQN-trace"] if l in grid]
     tab = [l for l in TABULAR if l in grid]
     ref = agg.loc["Threshold rule", "ret_mean"]
     fig, axes = plt.subplots(1, 2, figsize=(14, 4.6), sharey=True)

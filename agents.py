@@ -1,23 +1,15 @@
-"""Agents, agent-state wrappers and model factories shared by all scripts.
+"""Agents, agent-state wrappers and model factories.
 
-Every learning algorithm here is one covered in the course (lecture numbers in brackets):
-
-  Tabular, in tabular.py       Q-learning, Sarsa, Expected Sarsa, Double Q-learning [L6], Dyna-Q [L8]
-  Policy gradient, reinforce.py REINFORCE with a learned value baseline [L9]
-  Actor-critic                  A2C: n-step advantage actor-critic, critic learned by n-step TD [L9, L5]
-  Deep value-based              DQN: replay buffer + target network [L10]
-                                DDQN: Double DQN target [L6, L10]
-                                DDQN-n3: Double DQN with 3-step targets [L10, multi-step control]
-  Planning (reference only)     value iteration on the known patient model, in dp_oracle.py [L3]
-
-Agent states for the partially observed setting E3 [L1, "agent state"]:
-  S_t = O_t                     the plain observation (default)
-  S_t = (O_{t-6}, ..., O_t)     '-hist' runs: the last 7 observations stacked
-  S_t = u(S_{t-1}, A_{t-1}, O_t) '-trace' runs: the observation plus a hand-designed state update,
-                                an exponentially decaying trace of past doses (a proxy for the hidden
-                                drug level) and the day-to-day change in the blood count
+Agent states for the partially observed setting E3, selected by the run label:
+  (default)  the plain observation
+  '-hist'    the last 7 observations stacked
+  '-trace'   the observation plus a decaying trace of past doses and the change in the blood count
+  '-drug'    ablation: the observation plus the true drug level
+  '-ident'   ablation: the observation plus the true patient parameters
 """
 import json
+import os
+import re
 
 import gymnasium as gym
 import numpy as np
@@ -42,9 +34,8 @@ class DDQN(DQN):
         DQN : y = r + gamma * max_a Q_target(s', a)
         DDQN: y = r + gamma * Q_target(s', argmax_a Q_online(s', a))
 
-    Selecting the action with one network and evaluating it with another removes the
-    maximisation bias of Q-learning (Double Q-learning, van Hasselt 2010/2016).
-    With n_steps > 1 the replay buffer returns n-step returns and discounts gamma^n.
+    Selecting the action with one network and evaluating it with another reduces
+    maximisation bias (van Hasselt et al. 2016).
     """
 
     def train(self, gradient_steps: int, batch_size: int = 100) -> None:
@@ -53,11 +44,10 @@ class DDQN(DQN):
         losses = []
         for _ in range(gradient_steps):
             data = self.replay_buffer.sample(batch_size, env=self._vec_normalize_env)
-            discounts = data.discounts if data.discounts is not None else self.gamma
             with th.no_grad():
                 best_next = self.q_net(data.next_observations).argmax(dim=1, keepdim=True)
                 next_q = th.gather(self.q_net_target(data.next_observations), 1, best_next)
-                target = data.rewards + (1 - data.dones) * discounts * next_q
+                target = data.rewards + (1 - data.dones) * self.gamma * next_q
             current = th.gather(self.q_net(data.observations), 1, data.actions.long())
             loss = F.smooth_l1_loss(current, target)
             losses.append(loss.item())
@@ -72,9 +62,7 @@ class DDQN(DQN):
 
 # ---------------------------------------------------------------- agent-state update
 class DoseTraceState(gym.ObservationWrapper):
-    """Agent state S_t = u(S_{t-1}, A_{t-1}, O_t) for the partially observed setting.
-
-    Appends two features to the observation:
+    """Appends two hand-designed features to the partial observation:
       z_t  = lam * z_{t-1} + dose_{t-1}   decaying trace of past doses (normalized by max dose);
              with lam = 0.6 ~ exp(-drug elimination rate), z tracks the hidden drug level
       dN_t = (N_t - N_{t-1}) * 10         change of the measured blood count since yesterday
@@ -100,12 +88,7 @@ class DoseTraceState(gym.ObservationWrapper):
 
 
 class TrueDrugState(gym.ObservationWrapper):
-    """Diagnostic agent state: the observation plus the TRUE hidden drug level C.
-
-    Not a deployable policy -- C is never measured in the clinic. It is an information
-    ablation: by Proposition 2 the dose trace already reconstructs C exactly, so an agent
-    given the true C should do no better than the trace agent. See Section 5.8.
-    """
+    """Ablation: the observation plus the true drug level C."""
 
     def __init__(self, env):
         super().__init__(env)
@@ -118,11 +101,7 @@ class TrueDrugState(gym.ObservationWrapper):
 
 
 class TrueParamsState(gym.ObservationWrapper):
-    """Diagnostic agent state: the observation plus the patient's TRUE parameters.
-
-    Also not deployable -- it hands the agent the patient identity that it would otherwise
-    have to infer. It upper-bounds what any amount of online identification could buy.
-    """
+    """Ablation: the observation plus the patient's true parameters, relative to nominal."""
 
     KEYS = ("r_T", "r_N", "a_T", "a_N")
 
@@ -139,7 +118,7 @@ class TrueParamsState(gym.ObservationWrapper):
 
 
 def state_wrapper(label):
-    """Agent-state construction implied by a run label (None = S_t = O_t)."""
+    """Agent-state wrapper for a run label, or None for the plain observation."""
     if "hist" in label:
         return lambda e: FrameStackObservation(e, stack_size=HIST)
     if "trace" in label:
@@ -166,7 +145,7 @@ DEFAULTS["DDQN"] = dict(DEFAULTS["DQN"])
 
 
 def algo_of(label):
-    """Map a run label (e.g. 'A2C-hist', 'DDQN-n3', 'DQN-default') to its algorithm."""
+    """Map a run label (e.g. 'A2C-hist', 'A2C-default') to its algorithm."""
     for algo in ("REINFORCE", "DDQN", "A2C", "DQN"):
         if label.startswith(algo):
             return algo
@@ -189,7 +168,7 @@ def make_env(env_kwargs, label=""):
 
 
 def make_model(algo, cfg, seed, env_kwargs, monitor_dir=None, label=""):
-    """Build an untrained agent. `label` selects the agent state ('-hist', '-trace')."""
+    """Build an untrained agent. `label` selects the agent state."""
     cfg = dict(cfg)
     if algo == "REINFORCE":
         from reinforce import Reinforce
@@ -210,8 +189,6 @@ def make_model(algo, cfg, seed, env_kwargs, monitor_dir=None, label=""):
 
 def load_model(path):
     """Load any saved agent; the class is inferred from the file name."""
-    import os
-    import re
     if path.endswith(".npz"):
         from tabular import TabularAgent
         return TabularAgent.load(path)

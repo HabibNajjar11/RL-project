@@ -1,21 +1,16 @@
-"""Analyses that go beyond the per-experiment tables (run after evaluate.py for E1-E3).
+"""Statistics and figures across experiments (run after evaluate.py for E1-E3).
 
-  1. Statistics (exploratory): for the best agent of each experiment vs. every other learned
-     agent, the cure-rate difference with a paired hierarchical-bootstrap 95% CI (seeds and
-     patients resampled; the same patients for both methods) and a Welch t-test over the 5
-     seed means (Holm-corrected); per-patient McNemar test vs. the DP oracle.
+  1. Statistics: best agent vs. every other learned agent (paired bootstrap CI and Welch
+     t-test with Holm correction), and McNemar tests vs. the DP oracle.
                                                     -> results/stats.csv
-  2. Overestimation bias (Lectures 6/10): on E1 test episodes, the agent's own estimate
-     max_a Q(S_t, a) minus the discounted return G_t it actually obtained afterwards.
-     DQN vs. Double DQN, and Q-learning vs. Double Q-learning.
+  2. Overestimation bias: max_a Q(S_t, a) minus the discounted return G_t on E1 episodes.
                                                     -> results/overestimation.csv, figures/overestimation.png
-  3. Sample efficiency: environment steps until the rolling return first exceeds the
-     threshold rule's return.                       -> results/sample_efficiency.csv
-  4. Policy maps (E1): greedy dose over (tumor, healthy cells) at day 30 for the DP oracle on
-     the nominal patient and for the learned agents; dose usage on test patients.
-                                                    -> figures/E1_policy_map.png, results/E1_dose_usage.csv
-  5. Reward ablation (E2): toxicity penalty 3 / 10 / 30 for A2C.  -> figures/reward_ablation.png
-  6. Cross-experiment summary figure.               -> figures/summary.png
+  3. Sample efficiency: steps until the rolling return exceeds the threshold rule's return.
+                                                    -> results/sample_efficiency.csv
+  4. Policy maps, dose usage and A2C confidence (E1).
+                                                    -> figures/E1_policy_map.png, results/E1_dose_usage.csv,
+                                                       results/E1_a2c_confidence.csv
+  5. Summary figure across experiments.             -> figures/summary.png
 
 Usage: python analysis.py
 """
@@ -36,7 +31,7 @@ import dp_oracle as dp
 from agents import load_model, make_env
 from baselines import run_policy
 from chemo_env import ChemoEnv
-from evaluate import CE_NAME, COLORS, DP_NAME, curves
+from evaluate import CE_NAME, COLORS, DP_NAME, NAMES, curves
 from experiments import EXPERIMENTS, TEST_SEED0
 
 torch.set_num_threads(1)
@@ -67,7 +62,7 @@ def mcnemar(a, b):
 
 def boot_diff(pp, a, b, B=4000, seed=0):
     """Paired hierarchical bootstrap of cure%(a) - cure%(b): resample seeds of each method
-    independently, and ONE common set of patients (patients are paired across methods)."""
+    independently, and one common set of patients (patients are paired across methods)."""
     rng = np.random.default_rng(seed)
     mats = []
     for m in (a, b):
@@ -113,7 +108,7 @@ print("stats -> results/stats.csv")
 
 # ---------------------------------------------------------------- 2. overestimation
 def q_all(model, obs):
-    if hasattr(model, "q_values"):  # tabular
+    if hasattr(model, "q_values"):
         return np.asarray(model.q_values(obs))
     with torch.no_grad():
         t = torch.as_tensor(np.asarray(obs, dtype=np.float32)[None])
@@ -145,7 +140,7 @@ def overestimation(path, n=100, gamma=0.99):
 
 
 ov = []
-for label in ("DQN", "DDQN", "DDQN-n3", "QL", "DoubleQL"):
+for label in ("DQN", "DDQN", "QL", "DoubleQL"):
     for p in sorted(glob.glob(f"models/E1/{label}_s*.zip") + glob.glob(f"models/E1/{label}_s*.npz")):
         b0, ba = overestimation(p)
         ov.append(dict(method=label, seed=int(re.search(r"_s(\d+)", p).group(1)), bias_start=b0, bias_all=ba))
@@ -154,12 +149,13 @@ ov.to_csv("results/overestimation.csv", index=False)
 if len(ov):
     g = ov.groupby("method", sort=False).bias_all.agg(["mean", "std"])
     fig, ax = plt.subplots(figsize=(6.5, 3.6))
-    ax.bar(g.index, g["mean"], yerr=g["std"].fillna(0), capsize=4, color=[COLORS.get(m) for m in g.index])
-    for m in g.index:
-        ax.scatter([m] * (ov.method == m).sum(), ov[ov.method == m].bias_all, color="k", s=10, zorder=3)
+    xs = np.arange(len(g))
+    ax.bar(xs, g["mean"], yerr=g["std"].fillna(0), capsize=4, color=[COLORS.get(m) for m in g.index])
+    for x, m in zip(xs, g.index):
+        ax.scatter([x] * (ov.method == m).sum(), ov[ov.method == m].bias_all, color="k", s=10, zorder=3)
+    ax.set_xticks(xs, [NAMES.get(m, m) for m in g.index])
     ax.axhline(0, color="k", lw=0.8)
-    ax.set_ylabel("mean of  max_a Q(S_t,a) − G_t")
-    ax.set_title("E1: value estimate minus realized return (100 test patients)")
+    ax.set_ylabel(r"mean of $\max_a Q(S_t, a) - G_t$")
     ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()
     fig.savefig("figures/overestimation.png", dpi=150)
@@ -170,7 +166,7 @@ se = []
 for exp in ("E1", "E2"):
     ref = pd.read_csv(f"results/{exp}_summary.csv", index_col=0).loc["Threshold rule", "ret_mean"]
     for label, runs in curves(exp).items():
-        if "tox" in label:  # trained with a different reward scale: returns not comparable
+        if "tox" in label:  # different reward scale
             continue
         for s, r in runs:
             sm = pd.Series(r).rolling(200, min_periods=200).mean().values
@@ -181,8 +177,8 @@ se = pd.DataFrame(se)
 if len(se):
     se.to_csv("results/sample_efficiency.csv", index=False)
     print(se.groupby(["exp", "method"]).steps_to_threshold.agg(["median", "count"]))
-else:  # raw training logs are not shipped with the repository: keep the existing results
-    print("no training logs found -> results/sample_efficiency.csv left unchanged")
+else:  # training logs are not in the repository
+    print("no training logs found, results/sample_efficiency.csv left unchanged")
 
 # ---------------------------------------------------------------- 4. policy maps (E1)
 logT = np.linspace(-3, np.log10(0.5), 70)
@@ -208,7 +204,7 @@ def dp_dose(lt, n, c):
     return best
 
 
-agents = {"DP oracle\n(nominal patient)": None}
+agents = {"DP oracle": None}
 for label, ext in (("A2C", "zip"), ("DDQN", "zip"), ("QL", "npz"), ("DynaQ", "npz")):
     if os.path.exists(f"models/E1/{label}_s0.{ext}"):
         agents[label] = load_model(f"models/E1/{label}_s0.{ext}")
@@ -229,14 +225,13 @@ for i, (name, ag) in enumerate(agents.items()):
         if i == 0:
             ax.set_title(f"drug level C = {C}")
         if j == 0:
-            ax.set_ylabel(f"{name}\nhealthy cells N", fontsize=9)
+            ax.set_ylabel(f"{NAMES.get(name, name)}\nhealthy cells N", fontsize=10)
         if i == len(agents) - 1:
-            ax.set_xlabel("tumor log10(T)")
+            ax.set_xlabel("tumour log10(T)")
 handles = [plt.Rectangle((0, 0), 1, 1, color=cmap(k)) for k in range(3)]
 fig.legend(handles, ["dose 0 (tabular: also unvisited cells)", "dose 0.5", "dose 1.0"],
            loc="lower center", ncol=3, frameon=False)
-fig.suptitle(f"Greedy dose at day {DAY}: DP on the nominal patient vs. learned E1 agents (seed 0)", y=0.995)
-fig.tight_layout(rect=(0, 0.035, 1, 0.98))
+fig.tight_layout(rect=(0, 0.035, 1, 1))
 fig.savefig("figures/E1_policy_map.png", dpi=150)
 
 use = []
@@ -250,30 +245,27 @@ for name, ag in agents.items():
 pd.DataFrame(use).to_csv("results/E1_dose_usage.csv", index=False)
 print(pd.DataFrame(use))
 
-# ---------------------------------------------------------------- 5. reward ablation (E2)
-s2 = pd.read_csv("results/E2_summary.csv", index_col=0)
-abl = [(p, m) for p, m in ((3, "A2C-tox3"), (10, "A2C"), (30, "A2C-tox30")) if m in s2.index]
-if abl:
-    fig, ax = plt.subplots(figsize=(5.5, 3.6))
-    xs = np.arange(len(abl))
-    ax.bar(xs - 0.2, [s2.loc[m, "cure_mean"] for _, m in abl], 0.4,
-           yerr=np.array([[s2.loc[m, "cure_mean"] - s2.loc[m, "cure_lo"], s2.loc[m, "cure_hi"] - s2.loc[m, "cure_mean"]]
-                          for _, m in abl]).T, capsize=3, color="#27ae60", label="cured %")
-    ax.bar(xs + 0.2, [s2.loc[m, "toxicity_mean"] for _, m in abl], 0.4,
-           yerr=np.array([[s2.loc[m, "toxicity_mean"] - s2.loc[m, "toxicity_lo"],
-                           s2.loc[m, "toxicity_hi"] - s2.loc[m, "toxicity_mean"]] for _, m in abl]).T,
-           capsize=3, color="#c0392b", label="toxicity %")
-    ax.set_xticks(xs, [f"penalty {p}" for p, _ in abl])
-    ax.set_title("E2, A2C: toxicity penalty in the reward")
-    ax.legend()
-    ax.grid(axis="y", alpha=0.3)
-    fig.tight_layout()
-    fig.savefig("figures/reward_ablation.png", dpi=150)
+# confidence of the A2C policy on the states it visits
+conf = []
+for p in sorted(glob.glob("models/E1/A2C_s*.zip")):
+    model, probs = load_model(p), []
+    for k in range(30):
+        obs, _ = env1.reset(seed=TEST_SEED0 + k)
+        done = False
+        while not done:
+            with torch.no_grad():
+                dist = model.policy.get_distribution(torch.as_tensor(obs[None])).distribution
+            pr = dist.probs[0].numpy()
+            probs.append(pr.max())
+            obs, _, term, trunc, _ = env1.step(int(pr.argmax()))
+            done = term or trunc
+    conf.append(dict(seed=int(re.search(r"_s(\d+)", p).group(1)), median_top_prob=np.median(probs)))
+pd.DataFrame(conf).to_csv("results/E1_a2c_confidence.csv", index=False)
 
-# ---------------------------------------------------------------- 6. summary across experiments
+# ---------------------------------------------------------------- 5. summary across experiments
 S = {e: pd.read_csv(f"results/{e}_summary.csv", index_col=0) for e in ("E1", "E2", "E3")}
-methods = ["Weekly 3on/4off", "Threshold rule", "REINFORCE", "A2C", "DQN", "DDQN", "QL", "ExpSARSA",
-           "DoubleQL", "DynaQ"]
+methods = ["Weekly 3on/4off", "Threshold rule", "REINFORCE", "A2C", "DQN", "DDQN", "QL", "SARSA",
+           "ExpSARSA", "DoubleQL", "DynaQ"]
 fig, ax = plt.subplots(figsize=(11, 4.2))
 w = 0.84 / len(methods)
 for k, m in enumerate(methods):
@@ -282,15 +274,15 @@ for k, m in enumerate(methods):
     hi = np.array([S[e].loc[m, "cure_hi"] if m in S[e].index else np.nan for e in S])
     err = np.nan_to_num(np.vstack([vals - lo, hi - vals])).clip(0)
     ax.bar(np.arange(3) + (k - len(methods) / 2 + 0.5) * w, vals, w, yerr=err, capsize=1.5,
-           label=m, color=COLORS.get(m, "#bbbbbb" if k == 0 else "#888888"))
+           label=NAMES.get(m, m), color=COLORS.get(m, "#bbbbbb" if k == 0 else "#888888"))
 for i, e in enumerate(S):
     if DP_NAME in S[e].index:
         ax.hlines(S[e].loc[DP_NAME, "cure_mean"], i - 0.45, i + 0.45, colors="k", linestyles="--", lw=1.2,
-                  label="DP oracle (known patient)" if i == 0 else None)
+                  label="DP oracle" if i == 0 else None)
 ax.set_xticks(range(3), ["E1: ±20%, full state", "E2: ±40%, full state", "E3: ±40%, partial obs."])
 ax.set_ylabel("cure % (300 test patients)")
 ax.set_ylim(0, 105)
-ax.legend(ncol=5, fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.12), frameon=False)
+ax.legend(ncol=6, fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.12), frameon=False)
 ax.grid(axis="y", alpha=0.3)
 fig.tight_layout()
 fig.savefig("figures/summary.png", dpi=150)

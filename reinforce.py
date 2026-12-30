@@ -1,14 +1,12 @@
-"""REINFORCE with a learned state-value baseline (Lecture 9; Williams 1992).
+"""REINFORCE with a learned state-value baseline (Williams 1992).
 
 Monte-Carlo policy gradient: after each batch of complete episodes,
 
     theta <- theta + alpha * mean_t [ (G_t - v_w(S_t)) * grad log pi_theta(A_t | S_t) ]
-    w     <- w     - alpha * grad mean_t [ (G_t - v_w(S_t))^2 ]          (MC policy evaluation)
+    w     <- w     - alpha * grad mean_t [ (G_t - v_w(S_t))^2 ]
 
-G_t is the full discounted return from step t (no bootstrapping), so the gradient is unbiased but
-high-variance; the baseline v_w(S_t) reduces variance without adding bias because it does not
-depend on the action. As in the lecture we drop the gamma^t factor in front of each term.
-The actor-critic A2C replaces G_t with a bootstrapped n-step target, trading variance for bias.
+G_t is the discounted return from step t. The gamma^t factor in front of each term is omitted,
+as is common in practice. Both networks are trained jointly with Adam.
 """
 import numpy as np
 import torch as th
@@ -54,7 +52,9 @@ class Reinforce:
             with th.no_grad():
                 a = th.distributions.Categorical(logits=self.pi(s)).sample().item()
             obs, r, term, trunc, _ = self.env.step(a)
-            S.append(s), A.append(a), R.append(r)
+            S.append(s)
+            A.append(a)
+            R.append(r)
             done = term or trunc
         G, g = np.zeros(len(R), dtype=np.float32), 0.0
         for t in reversed(range(len(R))):  # discounted return-to-go

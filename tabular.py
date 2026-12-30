@@ -1,4 +1,4 @@
-"""Tabular control on a discretized observation (Lectures 6 and 8).
+"""Tabular control on a discretized observation.
 
 Algorithms (all epsilon-greedy, step size alpha, discount gamma):
     QL        Q-learning           target r + gamma * max_a' Q(s', a')                    (off-policy)
@@ -9,15 +9,9 @@ Algorithms (all epsilon-greedy, step size alpha, discount gamma):
     DynaQ     Dyna-Q               Q-learning + `plan_steps` extra updates per real step on
                                    transitions sampled from a learned (sample) model
 
-Terminal transitions (cure, toxicity and the end of the 90-day course) never bootstrap:
-the target is the observed reward only. `td_target` implements every target in one place
-and `SampleModel` stores the terminal flag with each transition, so planning updates
-respect it too (both are unit-tested in tests/).
-
-The Dyna-Q model keeps, for every visited (s, a), the last `MODEL_K` observed outcomes
-(r, s', terminal) and samples among them. Because each grid cell aggregates many true states,
-the next cell is stochastic, so a single stored outcome (the textbook deterministic Dyna-Q
-model) would be biased; a small empirical distribution is a cheap sample model.
+Terminal transitions never bootstrap. The Dyna-Q model keeps the last MODEL_K outcomes
+(r, s', terminal) of every visited (s, a) and samples among them, because one grid cell
+covers many true states and the next cell is therefore stochastic.
 
 Hyperparameters (tuned in tune.py --algo TAB): step size alpha, final epsilon, the fraction of
 training over which epsilon decays, and the grid resolution:
@@ -41,6 +35,7 @@ import numpy as np
 
 from chemo_env import make_chemo_env
 from experiments import EXPERIMENTS
+from runinfo import write_runinfo
 
 ALGOS = ("QL", "SARSA", "ExpSARSA", "DoubleQL", "DynaQ")
 MODEL_K = 8
@@ -70,7 +65,6 @@ class TabularAgent:
 
     def __init__(self, layout="full", n_actions=3, grid="base", Q=None):
         self.grid, self.layout = grid, layout
-        self.obs_dim = {"full": 4}.get(layout, 5)
         self.edges = make_edges(layout, grid)
         shape = tuple(len(e) + 1 for e in self.edges)
         self.Q = np.zeros(shape + (n_actions,)) if Q is None else Q
@@ -90,6 +84,7 @@ class TabularAgent:
     @classmethod
     def load(cls, path):
         d = np.load(path)
+        # older model files store obs_dim instead of layout
         layout = str(d["layout"]) if "layout" in d else {4: "full", 5: "partial"}[int(d["obs_dim"])]
         return cls(layout, d["Q"].shape[-1], str(d["grid"]), Q=d["Q"])
 
@@ -105,8 +100,7 @@ def td_target(algo, r, terminal, gamma, q_next=None, a_next=None, eps=0.0, q_eva
     """One-step TD target of each tabular algorithm.
 
     q_next : Q(s', .) of the table being updated; a_next: next action (Sarsa);
-    q_eval : the OTHER table's Q(s', .) (Double Q-learning: select with q_next, evaluate with q_eval).
-    A terminal transition returns r: nothing is bootstrapped beyond a terminal state.
+    q_eval : Q(s', .) of the other table (Double Q-learning)
     """
     if terminal:
         return float(r)
@@ -150,7 +144,7 @@ def train(algo="QL", episodes=15000, seed=0, exp="E1", env_kwargs=None, alpha=0.
     env = make_chemo_env(**(env_kwargs if env_kwargs is not None else EXPERIMENTS[exp]))
     agent = TabularAgent(env.obs_layout, env.action_space.n, grid)
     Q = agent.Q
-    QB = np.zeros_like(Q) if algo == "DoubleQL" else None  # second table for Double Q
+    QB = np.zeros_like(Q) if algo == "DoubleQL" else None
     nA = Q.shape[-1]
     model = SampleModel(seed=seed) if algo == "DynaQ" else None
 
@@ -187,7 +181,7 @@ def train(algo="QL", episodes=15000, seed=0, exp="E1", env_kwargs=None, alpha=0.
             steps += 1
         log.append((ep, steps, ret))
     if QB is not None:
-        agent.Q = (Q + QB) / 2  # average of the two estimates (same greedy policy)
+        agent.Q = (Q + QB) / 2
     if log_path:
         np.savetxt(log_path, np.array(log), delimiter=",", header="episode,length,return", comments="")
     return agent
@@ -217,7 +211,6 @@ if __name__ == "__main__":
     agent = train(args.algo, args.episodes, args.seed, args.exp, plan_steps=args.plan_steps,
                   log_path=f"logs/{tag}.csv", **cfg)
     agent.save(f"models/{tag}.npz")
-    from runinfo import write_runinfo
     write_runinfo(f"models/{tag}.json", algo=args.algo, exp=args.exp, seed=args.seed,
                   episodes=args.episodes, config=cfg)
     print("saved", tag)

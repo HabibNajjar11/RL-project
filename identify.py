@@ -1,21 +1,14 @@
-"""Certainty-equivalent planner with online patient identification (Lectures 3 and 8).
+"""Certainty-equivalent planner with online patient identification.
 
-Model-based counterpart of the model-free agents. It knows the *form* of the patient model
-but not the patient's parameters, estimates them from the responses it has seen so far, and
-plans with dynamic programming for the patient it currently believes it is treating.
+The planner knows the form of the patient model but not the patient's parameters. It
+estimates them from the observed transitions and plans with the DP of dp_oracle.py.
+Because the tumour and healthy-cell equations are independent, identification splits into
+two two-parameter least-squares fits.
 
-Two structural results (Section 3.5 of the report) make this cheap:
-
-  Proposition 1 (triangular dynamics) the tumour equation contains only (r_T, a_T) and the
-      healthy-cell equation only (r_N, a_N). Identification therefore splits into two
-      independent two-parameter least-squares problems instead of one four-parameter problem.
-  Proposition 2 (dose trace)          the hidden drug level is a geometric trace of the agent's
-      own past doses, so the planner can reconstruct C even when it is not observed.
-
-Loop, once per day:
+Each day:
   1. append the observed transition to the history;
-  2. refit (r_T, a_T) and (r_N, a_N) by least squares over all transitions so far;
-  3. on the days in `resolve_days`, re-solve the finite-horizon DP for the current estimate;
+  2. refit (r_T, a_T) and (r_N, a_N) over all transitions so far;
+  3. on the days in `resolve_days`, re-solve the DP for the current estimate;
   4. act greedily by one-step lookahead on that value function.
 
 Usage: python identify.py --exp E2 [--n 300]
@@ -28,6 +21,7 @@ import pandas as pd
 from scipy.optimize import least_squares
 
 import dp_oracle as dp
+from baselines import run_policy
 from chemo_env import ChemoEnv
 from experiments import EXPERIMENTS, N_TEST, TEST_SEED0
 
@@ -56,7 +50,7 @@ class CEPlanner:
     """Certainty-equivalent planner. Same interface as the other agents: predict(obs)."""
 
     def __init__(self, env_kwargs, resolve_days=RESOLVE_DAYS, log_fit=False):
-        self.env = ChemoEnv(**env_kwargs)        # a private copy used only for planning
+        self.env = ChemoEnv(**env_kwargs)  # private copy used only for planning
         self.base = dict(self.env.base_params)
         self.resolve_days = set(resolve_days)
         self.log_fit = log_fit
@@ -94,7 +88,7 @@ class CEPlanner:
         self.p_hat[g_key], self.p_hat[k_key] = g0 * sol.x[0], k0 * sol.x[1]
 
     # ---------------------------------------------------------------- planning
-    def _replan(self, day):
+    def _replan(self):
         self.env.p = dict(self.p_hat)
         self.V = dp.solve(self.env, self.p_hat)
 
@@ -128,7 +122,7 @@ class CEPlanner:
                 if self.log_fit:
                     self.fits.append((t, dict(self.p_hat)))
         if self.V is None or t in self.resolve_days:
-            self._replan(t)
+            self._replan()
         a = self._greedy(T, N, C, t)
         self.prev = (T, N, C, float(self.env.doses[a]))
         return a, None
@@ -140,7 +134,6 @@ if __name__ == "__main__":
     ap.add_argument("--n", type=int, default=N_TEST)
     args = ap.parse_args()
 
-    from baselines import run_policy
     env = ChemoEnv(**EXPERIMENTS[args.exp])
     agent = CEPlanner(EXPERIMENTS[args.exp])
     rows = []

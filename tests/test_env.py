@@ -26,7 +26,7 @@ def test_timeout_is_terminal_not_truncated():
     assert term is True and trunc is False and info["outcome"] == "timeout"
     expected = np.log10(T_prev) - np.log10(info["T"]) - 3.0 * (np.log10(info["T"]) + 3.0)
     assert r == pytest.approx(expected)
-    assert all(not s[3] and not s[4] for s in steps[:-1])  # nothing ends earlier
+    assert all(not s[3] and not s[4] for s in steps[:-1])
 
 
 def test_toxicity_terminal_with_penalty():
@@ -49,7 +49,7 @@ def test_dose_cost_and_log_reward():
     env = ChemoEnv()
     env.reset(seed=1)
     T0 = env.state[0]
-    _, r, *_ , info = env.step(1)
+    _, r, *_, info = env.step(1)
     assert r == pytest.approx(np.log10(T0) - np.log10(info["T"]) - 0.05 * 0.5)
 
 

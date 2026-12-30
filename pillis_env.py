@@ -10,15 +10,15 @@ States (normalized):  N normal cells, T tumour cells, I immune cells, C drug con
     dI/dt = s + rho I T / (alpha + T) - c1 I T - d1 I - a1 (1 - e^-C) I
     dC/dt = -d2 C + u
 
-Sources of every number
+Sources
     parameters   Padmanabhan et al. 2017, Table 1 (from de Pillis & Radunskaya 2003);
                  identical values in DTR-Bench AhnChemoEnv
     N0, T0, I0   0.9, 0.2, 0.005: case 2 of Ahn & Park (2011), the default initial state
                  of DTR-Bench AhnChemoEnv
     toxicity     N < 0.7 N0 ends the episode, as in DTR-Bench AhnChemoEnv
     horizon      150 days, the DTR-Bench default (600 steps of 6 h)
-    variability  every parameter scaled by U(1 - v, 1 + v); v = 0.1 matches the +-10% robustness
-                 test of Padmanabhan et al. (2017) and the 10% PK/PD variation of DTR-Bench
+    variability  every parameter scaled by U(1 - v, 1 + v); v = 0.1 follows the 10% PK/PD
+                 variation of DTR-Bench
 Task definition (reward, cure threshold, daily decisions, dose levels 0 / 0.5 / 1) is the same
 as in the main experiments, so the two models are compared on the same decision problem.
 """
@@ -38,11 +38,8 @@ class PillisEnv(ChemoEnv):
     toxicity (N < 0.7 N0), cure (T < cure_level), timeout at the horizon.
     """
 
-    obs_layout = "pillis"
-
     def __init__(self, doses=(0.0, 0.5, 1.0), horizon=150, N0=0.9, T0=0.2, I0=0.005,
                  tox_fraction=0.7, patient_variability=0.0, substeps=40, **kw):
-        kw.pop("model", None)
         super().__init__(doses=doses, horizon=horizon, T0=T0, N_min=tox_fraction * N0,
                          patient_variability=patient_variability, substeps=substeps,
                          params=PILLIS_PARAMS, **kw)

@@ -4,7 +4,7 @@ import pytest
 import torch
 
 import dp_oracle as dp
-from agents import DDQN, DoseTraceState, make_env
+from agents import DDQN, make_env
 from chemo_env import ChemoEnv
 from experiments import EXPERIMENTS
 
@@ -23,7 +23,7 @@ def test_last_day_value_is_one_step_reward():
     env = ChemoEnv()
     env.reset(seed=0)
     V = dp.solve(env, env.p)
-    i, j, k = 40, 30, 5  # an arbitrary grid point
+    i, j, k = 40, 30, 5
     x, n, c = dp.X[i], dp.NN[j], dp.CC[k]
     best = -np.inf
     for u in env.doses:
@@ -53,21 +53,28 @@ def test_dose_trace_agent_state():
     assert obs[5] == pytest.approx(0.86)
 
 
-def test_double_dqn_target_uses_online_argmax():
+def test_double_dqn_target_uses_online_argmax(monkeypatch):
+    from stable_baselines3.common.logger import configure
+    import agents
+
     env = ChemoEnv()
-    model = DDQN("MlpPolicy", env, learning_starts=0, buffer_size=1000, batch_size=4, device="cpu", seed=0)
+    model = DDQN("MlpPolicy", env, learning_starts=0, buffer_size=100, batch_size=4, device="cpu", seed=0)
     obs, _ = env.reset(seed=0)
-    for _ in range(8):  # fill the buffer with a few transitions
+    for _ in range(8):
         a = env.action_space.sample()
         nobs, r, term, trunc, info = env.step(a)
         model.replay_buffer.add(obs, nobs, np.array([a]), np.array([r]), np.array([term]), [info])
-        obs = nobs if not term else env.reset()[0]
-    data = model.replay_buffer.sample(4)
+        obs = nobs
+    # online network prefers action 0, target network prefers action 2
     with torch.no_grad():
-        a_star = model.q_net(data.next_observations).argmax(1, keepdim=True)
-        expected = data.rewards + (1 - data.dones) * model.gamma * model.q_net_target(data.next_observations).gather(1, a_star)
-        dqn = data.rewards + (1 - data.dones) * model.gamma * model.q_net_target(data.next_observations).max(1, keepdim=True)[0]
-    assert torch.all(expected <= dqn + 1e-6)  # the double target never exceeds the max target
-    from stable_baselines3.common.logger import configure
+        for net, bias in ((model.q_net, [3.0, 0.0, 0.0]), (model.q_net_target, [1.0, 0.0, 5.0])):
+            net.q_net[-1].weight.zero_()
+            net.q_net[-1].bias.copy_(torch.tensor(bias))
+    data = model.replay_buffer.sample(4)
+    model.replay_buffer.sample = lambda *a, **k: data
+    seen = []
+    loss = agents.F.smooth_l1_loss
+    monkeypatch.setattr(agents.F, "smooth_l1_loss", lambda cur, tgt: seen.append(tgt) or loss(cur, tgt))
     model.set_logger(configure(None, []))
-    model.train(gradient_steps=1, batch_size=4)  # the overridden training step runs
+    model.train(gradient_steps=1, batch_size=4)
+    assert torch.allclose(seen[0], data.rewards + model.gamma * 1.0)

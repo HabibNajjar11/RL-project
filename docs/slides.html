@@ -35,7 +35,7 @@
   tr.ref td { color: var(--muted); font-style: italic; }
   .eq { font-size: 19pt; line-height: 1.7; background: var(--soft); border-radius: 10px; padding: 10pt 16pt; }
   .take { font-size: 17pt; background: #eaf2f8; border-left: 5px solid var(--accent); padding: 8pt 14pt; margin-top: 10pt; }
-  .title { justify-content: center; background: linear-gradient(135deg, #1b2631 0%, #1f618d 100%); color: #fff; }
+  .title { justify-content: center; background: #1b2631; color: #fff; }
   .title .kick { color: #aed6f1; }
   .title h1 { font-size: 46pt; }
   .title p { color: #d6eaf8; font-size: 20pt; }
@@ -43,7 +43,7 @@
   .katex-display { margin: 4pt 0; }
   .eq .katex-display { margin: 0; text-align: left; }
   .eq .katex-display > .katex { text-align: left; font-size: 1.15em; }
-  .eqkey { font-size: 12.5pt; line-height: 1.3; color: var(--muted); display: flex; gap: 18pt; margin-top: 10pt; color: #1b2631; }
+  .eqkey { font-size: 12.5pt; line-height: 1.3; color: #1b2631; display: flex; gap: 18pt; margin-top: 10pt; }
   .eqkey i { display: inline-block; width: 14pt; height: 11pt; border-radius: 2px; margin-right: 6pt; vertical-align: -1pt; }
   .mk { border-radius: 0.35em 0.15em 0.3em 0.12em; padding: 0.04em 0; margin: 0 0.25em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   .mk-b { background: linear-gradient(100deg, rgba(86,160,230,0) 0.5%, rgba(86,160,230,0.75) 2.5%, rgba(86,160,230,0.42) 6%, rgba(86,160,230,0.22) 90%, rgba(86,160,230,0.6) 96%, rgba(86,160,230,0) 99%), linear-gradient(183deg, rgba(86,160,230,0) 0%, rgba(86,160,230,0.35) 9%, rgba(86,160,230,0) 18%, rgba(86,160,230,0) 82%, rgba(86,160,230,0.3) 92%, rgba(86,160,230,0) 100%); }
@@ -59,7 +59,6 @@
 </head>
 <body>
 
-<!-- 1 -->
 <section class="s title">
   <div class="kick">Introduction to Reinforcement Learning · Final Project</div>
   <h1>Adaptive chemotherapy dosing<br>with reinforcement learning</h1>
@@ -67,7 +66,6 @@
   <p style="margin-top:28pt">Habib Najjar · Lior Lihovchky · Ofir Asaf<br>Lecturer: Dr. Teddy Lazebnik · December 2026</p>
 </section>
 
-<!-- 2 -->
 <section class="s">
   <div class="kick">The problem</div>
   <h2>One schedule, many different patients</h2>
@@ -80,10 +78,9 @@
   <div class="foot"><span>Adaptive chemotherapy dosing with reinforcement learning</span><span class="num"></span></div>
 </section>
 
-<!-- 3 -->
 <section class="s">
   <div class="kick">Environment dynamics</div>
-  <h2>A documented three-equation patient model</h2>
+  <h2>A three-equation patient model</h2>
   <div class="cols">
     <div class="col">
       <div class="eq"><span class="katex-display"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:6.9203em;vertical-align:-3.2102em;"></span><span class="mord"><span class="mtable"><span class="col-align-r"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:3.7102em;"><span style="top:-5.7102em;"><span class="pstrut" style="height:3.3714em;"></span><span class="mord"><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="mord mathnormal">t</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span><span style="top:-3.2787em;"><span class="pstrut" style="height:3.3714em;"></span><span class="mord"><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="mord mathnormal">t</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span><span style="top:-0.8473em;"><span class="pstrut" style="height:3.3714em;"></span><span class="mord"><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="mord mathnormal">t</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:3.2102em;"><span></span></span></span></span></span><span class="col-align-l"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:3.7102em;"><span style="top:-5.7102em;"><span class="pstrut" style="height:3.3714em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="enclosing mk mk-b"><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="enclosing mk mk-r"><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8913em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span></span></span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span><span style="top:-3.2787em;"><span class="pstrut" style="height:3.3714em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="enclosing mk mk-b"><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">N</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="enclosing mk mk-r"><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">N</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8913em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span></span></span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span><span style="top:-0.8473em;"><span class="pstrut" style="height:3.3714em;"></span><span class="mord"><span class="mord"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0556em;">γ</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:3.2102em;"><span></span></span></span></span></span></span></span></span></span></span></span><div class="eqkey"><span><i class="mk mk-b"></i>growth</span><span><i class="mk mk-r"></i>cells killed by the drug</span></div></div>
@@ -99,24 +96,22 @@
   <div class="foot"><span>Adaptive chemotherapy dosing with reinforcement learning</span><span class="num"></span></div>
 </section>
 
-<!-- parameter sources -->
 <section class="s">
-  <div class="kick">Where every number comes from</div>
-  <h2>Documented parameters</h2>
+  <div class="kick">Environment dynamics</div>
+  <h2>Choice of parameters</h2>
   <table style="font-size:13.5pt">
-    <tr><th>Number</th><th>Meaning</th><th>Source or reason</th></tr>
-    <tr><td><span style="white-space:nowrap"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.0929em;vertical-align:-0.1944em;"></span><span class="mord">0.10</span><span class="mspace"> </span><span class="mord"><span class="mord text"><span class="mord">day</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8984em;"><span style="top:-3.1473em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">1</span></span></span></span></span></span></span></span></span></span></span></span></span></td><td>tumour doubles in ≈ 7 days</td><td>fast tumours double in days, common cancers in months (Friberg &amp; Mattson 1997); a fast tumour, so 90 days decide</td></tr>
-    <tr><td><span style="white-space:nowrap"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7944em;vertical-align:-0.15em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">N</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span></td><td>drug hits tumour twice as hard</td><td>narrow therapeutic window; fractional kill = log-kill principle (Skipper 1964)</td></tr>
-    <tr><td><span style="white-space:nowrap"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7224em;vertical-align:-0.0391em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.5</span></span></span></span></span></td><td>toxicity limit</td><td>neutropenia is the main dose-limiting toxicity (Crawford 2004); ≈ CTCAE grade 2 (NCI 2017)</td></tr>
-    <tr><td>±20% / ±40%</td><td>patient variability</td><td>drug exposure varies widely between patients (Undevia 2005)</td></tr>
-    <tr><td>log-reduction reward</td><td>every 10× shrink = 1 point</td><td>log-kill view of chemotherapy (Skipper 1964)</td></tr>
+    <tr><th>Parameter</th><th>Meaning</th><th>Source or reason</th></tr>
+    <tr><td><span style="white-space:nowrap"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:1.0929em;vertical-align:-0.1944em;"></span><span class="mord">0.10</span><span class="mspace"> </span><span class="mord"><span class="mord text"><span class="mord">day</span></span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8984em;"><span style="top:-3.1473em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">1</span></span></span></span></span></span></span></span></span></span></span></span></span></td><td>tumour doubles in ≈ 7 days</td><td>fast tumours double in days, common cancers in months (Friberg &amp; Mattson 1997); fast so that 90 days decide the outcome</td></tr>
+    <tr><td><span style="white-space:nowrap"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.7944em;vertical-align:-0.15em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">N</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span></td><td>drug hits tumour twice as hard</td><td>narrow therapeutic window; fractional kill = log-kill principle (Skipper et al. 1964)</td></tr>
+    <tr><td><span style="white-space:nowrap"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:0.7224em;vertical-align:-0.0391em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.6444em;"></span><span class="mord">0.5</span></span></span></span></span></td><td>toxicity limit</td><td>neutropenia is the main dose-limiting toxicity (Crawford et al. 2004); ≈ CTCAE grade 2 (NCI 2017)</td></tr>
+    <tr><td>±20% / ±40%</td><td>patient variability</td><td>drug exposure varies widely between patients (Undevia et al. 2005)</td></tr>
+    <tr><td>log-reduction reward</td><td>every 10× shrink = 1 point</td><td>log-kill view of chemotherapy (Skipper et al. 1964)</td></tr>
     <tr><td>equations</td><td>growth, saturating kill, clearance</td><td>reduced de Pillis &amp; Radunskaya model (2001, 2003)</td></tr>
   </table>
-  <p class="muted" style="font-size:14pt; margin-top:8pt">Remaining values (dose levels, horizon, cure threshold) are stated design choices, each with a reason; full table in the report (Table 1).</p>
+  <p class="muted" style="font-size:14pt; margin-top:8pt">The remaining values (dose levels, horizon, cure threshold) are design choices. See Table 1 in the report.</p>
   <div class="foot"><span>Adaptive chemotherapy dosing with reinforcement learning</span><span class="num"></span></div>
 </section>
 
-<!-- 4 -->
 <section class="s">
   <div class="kick">Problem formulation</div>
   <h2>The decision problem as an MDP</h2>
@@ -133,20 +128,19 @@
       </table>
     </div>
     <div class="col" style="flex:0.85">
-      <p><b>Log scale:</b> every tenfold reduction is worth the same, so the agent also cares about the last, hardest part of the cure.</p>
-      <p><b>Three terminal outcomes:</b> toxicity, cure, end of the 90-day course. The horizon is part of the task, so no learner bootstraps past day 90 (unit-tested).</p>
+      <p><b>Log scale:</b> every tenfold reduction is worth the same, including the last part of the treatment.</p>
+      <p><b>Three terminal outcomes:</b> toxicity, cure and the end of the 90 days. The horizon is part of the task, so no learner bootstraps past day 90.</p>
     </div>
   </div>
   <div class="foot"><span>Adaptive chemotherapy dosing with reinforcement learning</span><span class="num"></span></div>
 </section>
 
-<!-- 5 -->
 <section class="s">
   <div class="kick">Methodology</div>
   <h2>The methods we compared</h2>
   <table>
-    <tr><th>Topic</th><th>Method in this project</th><th>Role</th></tr>
-    <tr><td>MDPs &amp; DP</td><td>Value iteration on each patient's <b>known</b> model</td><td>Oracle with privileged info: a reference bound, not a deployable policy</td></tr>
+    <tr><th>Family</th><th>Method</th><th>Role</th></tr>
+    <tr><td>Dynamic programming</td><td>Value iteration on each patient's <b>known</b> model</td><td>Upper reference with privileged information</td></tr>
     <tr><td>Model-free control</td><td>Q-learning, Sarsa, Expected Sarsa, Double Q-learning</td><td>Tabular TD control</td></tr>
     <tr><td>Planning &amp; models</td><td>Dyna-Q (10 planning updates per real step)</td><td>Sample efficiency</td></tr>
     <tr><td>Deep RL</td><td>DQN (replay + target net), Double DQN</td><td>Function approximation</td></tr>
@@ -156,22 +150,20 @@
   <div class="foot"><span>Adaptive chemotherapy dosing with reinforcement learning</span><span class="num"></span></div>
 </section>
 
-<!-- 6 -->
 <section class="s">
   <div class="kick">Evaluation</div>
-  <h2>A fair test</h2>
+  <h2>Evaluation setup</h2>
   <div class="cols" style="flex:0 0 auto">
-    <div class="col card"><h3>Disjoint patients</h3><p>Training: random patients.<br>Tuning: 50 validation patients.<br>Every reported number: the <b>same 300 test patients</b>, never seen before.</p></div>
-    <div class="col card"><h3>Seeds &amp; statistics</h3><p><b>5 training seeds</b> per agent; 95% CIs from a hierarchical bootstrap over seeds <i>and</i> patients; paired bootstrap differences; McNemar tests vs. the oracle.</p></div>
-    <div class="col card"><h3>Tuning, per experiment</h3><p>Optuna (TPE), <b>2 seeds per trial at the full budget</b>, scored on validation patients; tabular methods tuned too (α, ε, grid). Trial 0 = defaults.</p></div>
+    <div class="col card"><h3>Patient splits</h3><p>Training: random patients.<br>Tuning: 50 validation patients.<br>Evaluation: the <b>same 300 test patients</b> for every policy.</p></div>
+    <div class="col card"><h3>Seeds &amp; statistics</h3><p><b>5 training seeds</b> per agent (10 for some A2C runs); 95% CIs from a hierarchical bootstrap over seeds <i>and</i> patients; paired bootstrap differences; McNemar tests vs. the oracle.</p></div>
+    <div class="col card"><h3>Tuning, per experiment</h3><p>Optuna (TPE), <b>2 seeds per trial at the full budget</b>, scored on validation patients; tabular methods tuned too (α, ε, grid). E4 reuses the E1 settings.</p></div>
   </div>
   <div class="foot"><span>Adaptive chemotherapy dosing with reinforcement learning</span><span class="num"></span></div>
 </section>
 
-<!-- experiments -->
 <section class="s">
   <div class="kick">Evaluation</div>
-  <h2>Four experiments, one question each</h2>
+  <h2>Four experiments</h2>
   <table class="exps">
     <tr><th>Experiment</th><th>Test patients</th><th>What the agent sees</th><th>Question we ask</th></tr>
     <tr><td><b>E1</b> · Similar patients</td><td>Growth and drug-response rates vary by <b>±20%</b></td><td>Everything, exactly: tumour, healthy cells, drug level, day</td><td>Can a learned policy beat the fixed protocols and come close to the oracle?</td></tr>
@@ -183,7 +175,6 @@
   <div class="foot"><span>Adaptive chemotherapy dosing with reinforcement learning</span><span class="num"></span></div>
 </section>
 
-<!-- E1 -->
 <section class="s">
   <div class="kick">Experiment 1 · ±20% patient variability</div>
   <h2>Learned policies reach the oracle</h2>
@@ -197,73 +188,68 @@
   <div class="foot"><span>5 seeds · 300 unseen test patients · A2C differs from the oracle on 2 patients (n.s.)</span><span class="num"></span></div>
 </section>
 
-<!-- learned behaviour -->
 <section class="s">
   <div class="kick">Experiment 1 · what the agents learned</div>
-  <h2>Hit hard, then hold steady</h2>
+  <h2>High initial doses followed by maintenance</h2>
   <div class="imgbox"><img src="../figures/E1_trajectories.png" alt="Trajectories"></div>
   <div class="cols" style="flex:0 0 auto; margin-top:8pt">
     <div class="col card"><h3>1 · Induction</h3><p>A few days of high dose while healthy cells are high.</p></div>
     <div class="col card"><h3>2 · Maintenance</h3><p>Mostly the low dose; healthy cells held just above the limit.</p></div>
     <div class="col card"><h3>3 · Pauses</h3><p>No dose near the limit; no drug on 37–44% of days.</p></div>
   </div>
-  <div class="foot"><span>Same test patient under six policies · all algorithms find the same structure</span><span class="num"></span></div>
+  <div class="foot"><span>Same test patient under six policies</span><span class="num"></span></div>
 </section>
 
-<!-- tabular + Dyna -->
 <section class="s">
   <div class="kick">Tabular control and planning</div>
-  <h2>Planning saves samples; on-policy is consistent</h2>
+  <h2>Dyna-Q learns with fewer samples</h2>
   <div class="imgbox"><img src="../figures/E1_learning_curves.png" alt="Learning curves"></div>
   <div class="cols" style="flex:0 0 auto; margin-top:8pt">
     <div class="col card"><h3>Dyna-Q: 3.8× fewer samples</h3><p>Beats the threshold rule after 38k simulated days vs. 146k for Q-learning; each real step is reused 10× through the learned model.</p></div>
-    <div class="col card"><h3>Sarsa &amp; Expected Sarsa</h3><p>Most consistent seeds (97–99%). On-policy targets include the risk of exploratory doses near the toxicity limit.</p></div>
+    <div class="col card"><h3>Sarsa &amp; Expected Sarsa</h3><p>Consistent across seeds (97–99%). On-policy targets may account for the risk of exploratory doses near the limit.</p></div>
   </div>
   <div class="foot"><span>E1 learning curves, mean ± std over 5 seeds</span><span class="num"></span></div>
 </section>
 
-<!-- overestimation -->
 <section class="s">
   <div class="kick">Maximisation bias</div>
-  <h2>Overestimating agents poison patients</h2>
+  <h2>Measuring overestimation bias</h2>
   <div class="cols">
     <div class="col" style="flex:1.2"><div class="imgbox" style="height:100%"><img src="../figures/overestimation.png" alt="Overestimation"></div></div>
     <div class="col">
-      <p>We measured <span style="white-space:nowrap"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop"><span class="mop">max</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">Q</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">a</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> along real test episodes:</p>
+      <p>We measured <span style="white-space:nowrap"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop"><span class="mop">max</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">a</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">Q</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">a</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="katex-base"><span class="katex-strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span> along greedy test episodes:</p>
       <ul>
         <li>Q-learning <b class="red">+0.23</b> → Double Q-learning <b class="green">−0.44</b></li>
         <li>DQN <b class="red">+0.96</b> → Double DQN <b>+0.82</b> (within seed spread)</li>
         <li>For Q-learning, DQN <i>and</i> Double DQN: the most-overestimating seed is the worst seed</li>
       </ul>
-      <div class="take">An agent that over-values aggressive doses pushes patients over the toxicity limit.</div>
+      <div class="take">These seeds also have the highest toxicity. Overvaluing aggressive doses is one possible cause.</div>
     </div>
   </div>
   <div class="foot"><span>E1, 100 test patients per seed, 5 seeds</span><span class="num"></span></div>
 </section>
 
-<!-- PG + tuning -->
 <section class="s">
   <div class="kick">Policy gradients and tuning</div>
-  <h2>Proper tuning made A2C the best E1 agent</h2>
+  <h2>Effect of hyperparameter tuning</h2>
   <div class="cols">
     <div class="col">
-      <ul class="small">
-        <li><b>A2C</b>: default 89.9% → <b class="green">tuned 98.9%</b> (+9.1 points); its policy stays stochastic (top action ≈ 0.46) yet its best action is excellent</li>
-        <li><b>REINFORCE</b> (Monte-Carlo gradient): the safest default (0.3% toxicity) but slowest to cure (61 days)</li>
+      <ul>
+        <li><b>A2C</b>: default 89.9% → <b class="green">tuned 98.9%</b> (+9.1 points)</li>
+        <li><b>REINFORCE</b> (Monte-Carlo gradient): with defaults, 0.3% toxicity but 61 days to cure</li>
         <li><b>DQN on E2</b>: validation cure 51% → 84% after re-tuning for that experiment</li>
         <li>Tuning doesn't always help: DQN's defaults were already best on E1</li>
       </ul>
-      <p class="muted" style="font-size:14pt">16 studies · 148 trials · 2 seeds per trial at full budget</p>
+      <p class="muted" style="font-size:14pt">16 studies · 150 trials · 2 seeds per trial at full budget</p>
     </div>
     <div class="col" style="flex:1.9"><div class="imgbox" style="height:100%"><img src="../figures/tuning.png" alt="Tuning"></div></div>
   </div>
   <div class="foot"><span>Optuna on 50 validation patients; orange = default configuration</span><span class="num"></span></div>
 </section>
 
-<!-- E2 -->
 <section class="s">
   <div class="kick">Experiment 2 · ±40% patient variability</div>
-  <h2>Four algorithms tie, and a planner reaches the ceiling</h2>
+  <h2>Four algorithms reach a similar cure rate</h2>
   <div class="cols">
     <div class="col">
       <table>
@@ -280,18 +266,17 @@
       </table>
     </div>
     <div class="col" style="flex:0.85">
-      <div class="card" style="margin-bottom:10pt"><h3>Why 89.7%, not 100%?</h3><p>The other 10.3% <b>time out</b>; the oracle poisons nobody. Their therapeutic window (<span style="white-space:nowrap"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord">/</span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">N</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span>) averages <b>1.3</b> vs <b>2.2</b> for curable patients: no schedule clears them safely in 90 days, so the optimal policy stops pushing. 89.7% is what is <i>curable at all</i>.</p></div>
+      <div class="card" style="margin-bottom:10pt"><h3>Why the oracle stops at 89.7%</h3><p>The other 10.3% <b>time out</b>; the oracle poisons nobody. Their therapeutic window (<span style="white-space:nowrap"><span class="katex"><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord">/</span><span class="mord"><span class="mord mathnormal">a</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.109em;">N</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span>) averages <b>1.3</b> vs <b>2.2</b> for curable patients. With such a narrow window the oracle avoids toxicity and leaves tumour at day 90.</p></div>
       <div class="card" style="margin-bottom:10pt"><h3>Different failures</h3><p>DQN-type agents: ~4% toxicity. A2C: 16% toxicity. Same cure rate.</p></div>
-      <div class="card"><h3>Reward ablation</h3><p>Toxicity penalty 3 / 10 / 30 → 16.7 / 16.1 / 16.2% toxicity. The reward weight is not the problem.</p></div>
+      <div class="card"><h3>Reward ablation</h3><p>Toxicity penalty 3 / 10 / 30 → 16.7 / 16.1 / 16.2% toxicity. Changing the weight had no visible effect.</p></div>
     </div>
   </div>
-  <div class="foot"><span>300 test patients · 5 seeds (10 for A2C) · each method tuned for E2</span><span class="num"></span></div>
+  <div class="foot"><span>300 test patients · 5 seeds (10 for A2C) · methods tuned for E2</span><span class="num"></span></div>
 </section>
 
-<!-- E3 -->
 <section class="s">
   <div class="kick">Experiment 3 · partial observation</div>
-  <h2>A better agent state recovers lost information</h2>
+  <h2>A week of history helps A2C</h2>
   <div class="cols">
     <div class="col">
       <table>
@@ -305,46 +290,44 @@
       <p style="margin-top:12pt">Weekly noisy scans, noisy blood counts, drug hidden. The history state recovers <b>12 of the 17 points</b> that partial observation cost A2C. 10 seeds each.</p>
     </div>
     <div class="col">
-      <div class="card" style="margin-bottom:10pt"><h3>Redundant info <i>hurts</i></h3><p>The true drug level can be calculated exactly from past doses, so it adds nothing new, and adding it costs 11 points.</p></div>
-      <div class="card" style="margin-bottom:10pt"><h3>But it hurts Double DQN</h3><p>Dose-trace state: 64.3% → 47.2%, even when tuned for it. State design and algorithm interact (deadly triad?).</p></div>
-      <div class="card"><h3>Simple can be strong</h3><p>Tabular Q-learning: 75.5% on the plain observation.</p></div>
+      <div class="card" style="margin-bottom:10pt"><h3>True drug level did not help</h3><p>Mean cure fell by 11 points, mostly due to one bad seed (p = 0.07). The drug level can also be computed from past doses.</p></div>
+      <div class="card" style="margin-bottom:10pt"><h3>The trace hurts Double DQN</h3><p>Cure fell from 64.3% to 47.2%, even with separate tuning.</p></div>
+      <div class="card"><h3>Tabular Q-learning</h3><p>75.5% cure on the plain observation.</p></div>
     </div>
   </div>
   <div class="foot"><span>E3 patients = E2 patients; oracle still cures 89.7%</span><span class="num"></span></div>
 </section>
 
-<!-- information vs ability -->
 <section class="s">
-  <div class="kick">Information, or the ability to use it?</div>
+  <div class="kick">Experiment 2 · information and planning</div>
   <h2>A planner that identifies the patient reaches the oracle</h2>
   <div class="cols">
     <div class="col">
-      <p>We claimed the gap to the oracle is <i>patient uncertainty</i>. So we tested it.</p>
+      <p>Does not knowing the patient explain the gap to the oracle?</p>
       <table>
         <tr><th>On E2</th><th class="n">Cure %</th><th class="n">Tox %</th></tr>
-        <tr><td>A2C (knows nothing)</td><td class="n">83.6</td><td class="n">16.4</td></tr>
+        <tr><td>A2C</td><td class="n">83.6</td><td class="n">16.4</td></tr>
         <tr><td>A2C + <i>true</i> parameters</td><td class="n">87.0</td><td class="n">8.5</td></tr>
         <tr class="hl"><td>CE planner (<i>infers</i> them)</td><td class="n">89.7</td><td class="n">0.0</td></tr>
         <tr class="ref"><td>DP oracle (<i>given</i> them)</td><td class="n">89.7</td><td class="n">0.0</td></tr>
       </table>
-      <p style="font-size:15pt">Identical outcome on <b>all 300 patients</b> as the oracle: same cure, same toxicity, same drug, same days.</p>
+      <p style="font-size:15pt">The planner and the oracle reach the same outcome on <b>all 300 patients</b>.</p>
     </div>
     <div class="col" style="flex:0.9">
-      <div class="card" style="margin-bottom:9pt"><h3>How it works</h3><p>Knows the <i>form</i> of the model, not the patient. Each day: refit the four parameters by least squares, re-solve the DP, act greedily. Exact by <b>day 2</b>.</p></div>
-      <div class="card" style="margin-bottom:9pt"><h3>The finding</h3><p>Handing the <i>same</i> knowledge to a model-free learner bought only <b>+3.4</b> points. Planning with it closed the gap entirely.</p></div>
-      <div class="take">The binding constraint is not what the agent <i>knows</i>; it is what it can <i>do</i> with what it knows.</div>
+      <div class="card" style="margin-bottom:9pt"><h3>How it works</h3><p>Knows the <i>form</i> of the model. Refits the four parameters daily by least squares and re-solves the DP on a fixed schedule. Estimates are accurate by <b>day 2</b>.</p></div>
+      <div class="card" style="margin-bottom:9pt"><h3>Result</h3><p>Giving A2C the true parameters added <b>3.4</b> points and halved toxicity. Planning closed the whole gap.</p></div>
+      <div class="take">Knowing the patient helps A2C, and planning with a model of the patient helps more.</div>
     </div>
   </div>
   <div class="foot"><span>Caveat: the planner is given the model's functional form; the model-free agents are not</span><span class="num"></span></div>
 </section>
 
-<!-- E4 -->
 <section class="s">
   <div class="kick">Experiment 4 · the published benchmark model</div>
-  <h2>Why we designed our own trade-off</h2>
+  <h2>Results on the published model</h2>
   <div class="cols">
     <div class="col">
-      <p>de Pillis &amp; Radunskaya model with the published parameters (Padmanabhan 2017; DTR-Bench 2024), ±10% patients:</p>
+      <p>de Pillis &amp; Radunskaya model with the published parameters (Padmanabhan et al. 2017; DTR-Bench 2024), ±10% patients:</p>
       <table>
         <tr><th>Policy</th><th class="n">Cure %</th><th class="n">Drug</th></tr>
         <tr><td>No treatment</td><td class="n">44.7</td><td class="n">0</td></tr>
@@ -354,26 +337,24 @@
       </table>
     </div>
     <div class="col">
-      <div class="card" style="margin-bottom:10pt"><h3>The immune system decides</h3><p>45% recover with no drug; the tumour, not the drug, causes most toxicity.</p></div>
-      <div class="card" style="margin-bottom:10pt"><h3>Nothing to beat</h3><p>All agents converge to maximum dosing, because the model has little cure–toxicity trade-off.</p></div>
-      <div class="card"><h3>But less drug</h3><p>DQN matches max dosing with <b>less than half the drug</b>.</p></div>
+      <div class="card" style="margin-bottom:10pt"><h3>Without treatment</h3><p>45% recover with no drug and 53% reach the toxicity limit because of the tumour.</p></div>
+      <div class="card" style="margin-bottom:10pt"><h3>No gain in cure rate</h3><p>Deep agents match maximum dosing. The model has a weak cure–toxicity trade-off.</p></div>
+      <div class="card"><h3>Less drug</h3><p>DQN matches max dosing with <b>less than half the drug</b>.</p></div>
     </div>
   </div>
   <div class="foot"><span>All 9 algorithms, 5 seeds, 300 test patients, E1 settings</span><span class="num"></span></div>
 </section>
 
-<!-- summary -->
 <section class="s">
   <div class="kick">All experiments</div>
   <h2>Adaptive dosing beats fixed calendars</h2>
   <div class="imgbox"><img src="../figures/summary.png" alt="Summary"></div>
-  <div class="foot"><span>Cure rate, 5 seeds, 95% intervals over seeds and patients; dashed = patient-aware oracle</span><span class="num"></span></div>
+  <div class="foot"><span>Cure rate, 5–10 seeds, 95% intervals over seeds and patients; dashed = patient-aware oracle</span><span class="num"></span></div>
 </section>
 
-<!-- demo -->
 <section class="s">
   <div class="kick">Live demo</div>
-  <h2>Play doctor against the RL agent</h2>
+  <h2>Interactive dosing demo</h2>
   <div class="cols">
     <div class="col" style="flex:1.5"><div class="imgbox" style="height:100%"><img src="../figures/demo_screenshot.png" alt="Demo"></div></div>
     <div class="col">
@@ -382,18 +363,17 @@
         <li>You choose today's dose; the tumour and blood count respond</li>
         <li>Compare with the weekly protocol, the threshold rule and the learned agent on the <i>same</i> patient</li>
       </ul>
-      <div class="take"><code>docs/demo.html</code> runs in any browser; the agent is the trained Expected Sarsa policy (simulator verified identical to Python).</div>
+      <div class="take"><code>docs/demo.html</code> runs in any browser; the agent is the trained Expected Sarsa policy.</div>
     </div>
   </div>
   <div class="foot"><span>Adaptive chemotherapy dosing with reinforcement learning</span><span class="num"></span></div>
 </section>
 
-<!-- limitations -->
 <section class="s">
   <div class="kick">Limitations</div>
   <h2>What this study does not show</h2>
   <div class="cols" style="flex:0 0 auto; flex-wrap:wrap; gap:0.25in">
-    <div class="card" style="flex:1 1 30%"><h3>Qualitative model</h3><p>Every number documented, but not fitted to patients; fast tumour, stylised "cure". Not dosing advice.</p></div>
+    <div class="card" style="flex:1 1 30%"><h3>Qualitative model</h3><p>Not fitted to patient data; fast tumour and a simplified definition of cure. Not dosing advice.</p></div>
     <div class="card" style="flex:1 1 30%"><h3>Simulator access</h3><p>Hundreds of thousands of simulated days; a clinic would learn offline from records.</p></div>
     <div class="card" style="flex:1 1 30%"><h3>Statistics</h3><p>5 seeds resolve large differences, not small ones; comparisons are exploratory.</p></div>
     <div class="card" style="flex:1 1 30%"><h3>Tuning budget</h3><p>8–14 trials per study; tabular methods share Q-learning's settings.</p></div>
@@ -403,16 +383,15 @@
   <div class="foot"><span>Adaptive chemotherapy dosing with reinforcement learning</span><span class="num"></span></div>
 </section>
 
-<!-- takeaways -->
 <section class="s">
   <div class="kick">Takeaways</div>
   <h2>What we learned</h2>
   <ol style="padding-left:24pt">
     <li><b>Adaptive policies beat fixed calendars</b> by up to 34 cure points, and tuned A2C matches a planner that knows each patient (E1).</li>
-    <li><b>Different algorithms reach the same ceiling but fail differently</b>: DQN-type agents are the safest (E2).</li>
-    <li><b>Theory is measurable:</b> overestimating seeds are the worst, Dyna-Q needs 3.8× fewer samples, tuning changes rankings.</li>
-    <li><b>Using information beats having it:</b> a 10× toxicity penalty changed nothing; true parameters bought a model-free agent 3.4 points, while a planner that infers them matched the oracle on all 300 patients.</li>
-    <li><b>The model matters:</b> on the published benchmark, RL can only match max dosing, but with half the drug (E4).</li>
+    <li><b>Different algorithms reach similar cure rates but fail differently</b>: DQN-type agents are the safest (E2).</li>
+    <li><b>Known effects show up:</b> Dyna-Q needs 3.8× fewer samples than Q-learning, and tuning raised A2C by 9 points.</li>
+    <li><b>Model-based planning closes the gap:</b> true parameters added 3.4 points for A2C, while a planner that infers them matched the oracle on all 300 patients.</li>
+    <li><b>The model matters:</b> on the published benchmark, deep agents only match max dosing, and DQN does so with less than half the drug (E4).</li>
   </ol>
   <p class="muted" style="margin-top:auto">Code, models &amp; full report: github.com/HabibNajjar11/RL-project · Questions?</p>
   <div class="foot"><span>Adaptive chemotherapy dosing with reinforcement learning</span><span class="num"></span></div>

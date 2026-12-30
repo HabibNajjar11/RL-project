@@ -10,16 +10,15 @@ Model (all quantities normalized):
     dN/dt = r_N * N * (1 - N)   - a_N * (1 - exp(-C)) * N
     dC/dt = u                   - gamma * C
 
-The agent picks a daily dose u from a discrete set. The episode TERMINATES when
-the tumor is eradicated (cure), normal cells fall below a toxicity threshold
-(treatment failure), or the 90-day treatment course ends (timeout, with a penalty
-for the residual tumor). All three are terminal task outcomes (terminated=True);
-the environment never returns truncated=True, so no learner bootstraps past day 90.
-If toxicity and cure happen on the same day, toxicity wins.
+The agent picks a daily dose u from a discrete set. An episode ends when the tumor
+is eradicated (cure), normal cells fall below a toxicity threshold (toxicity), or the
+horizon is reached (timeout, with a penalty for the residual tumor). All three are
+terminal outcomes, so no learner bootstraps past the horizon. If toxicity and cure
+happen on the same day, toxicity wins.
 
-Two observation modes:
-  * full (default):  [log10(T)/3, N, C, t/H]  -- the true state
-  * partial (scan_every > 1 or hide_drug=True), closer to the clinic:
+Observation modes:
+  * full (default):  [log10(T)/3, N, C, t/H]
+  * partial (scan_every > 1 or hide_drug=True):
         [last scanned log10(T)/3, measured N, days since scan / scan_every, t/H, previous dose]
     The tumor is only imaged every `scan_every` days, with Gaussian noise of
     `scan_noise` on log10(T); healthy cells come from a daily blood test with
@@ -79,19 +78,16 @@ class ChemoEnv(gym.Env):
 
         self.action_space = spaces.Discrete(len(self.doses))
         if self.partial:
-            # obs: [scanned log10(T) scaled, measured N, days since scan, time fraction, previous dose]
             self.observation_space = spaces.Box(
                 low=np.array([-2.0, 0.0, 0.0, 0.0, 0.0], dtype=np.float32),
                 high=np.array([1.0, 1.2, 1.0, 1.0, 1.0], dtype=np.float32),
             )
         else:
-            # obs: [log10(T) scaled, N, C, time fraction]
             self.observation_space = spaces.Box(
                 low=np.array([-1.5, 0.0, 0.0, 0.0], dtype=np.float32),
                 high=np.array([0.5, 1.0, 5.0, 1.0], dtype=np.float32),
             )
 
-    # ---------- dynamics ----------
     def _deriv(self, y, u):
         T, N, C = y
         p = self.p
@@ -134,7 +130,6 @@ class ChemoEnv(gym.Env):
             self.prev_dose / self.doses.max(),
         ], dtype=np.float32)
 
-    # ---------- gym API ----------
     def reset(self, seed=None, options=None):
         super().reset(seed=seed)
         self.p = dict(self.base_params)
@@ -156,7 +151,7 @@ class ChemoEnv(gym.Env):
         self.t += 1
         T, N, C = self.state
 
-        # reward: log-reduction of tumor, minus drug cost
+        # log-reduction of the tumor minus a small drug cost
         reward = (np.log10(T_prev) - np.log10(T)) - self.dose_cost * u
         terminated = False
         outcome = None
@@ -167,19 +162,15 @@ class ChemoEnv(gym.Env):
             reward += self.cure_bonus
             terminated, outcome = True, "cure"
         elif self.t >= self.horizon:
-            # The 90-day course is part of the task (time is in the state and the residual
-            # tumour is penalized), so reaching it is a TERMINAL outcome, not a time-limit
-            # truncation: no learner may bootstrap a value beyond day 90.
-            reward -= 3.0 * max(np.log10(T) + 3.0, 0)  # penalize residual tumor
+            # the horizon is part of the task, so timeout is terminal rather than truncated
+            reward -= 3.0 * max(np.log10(T) + 3.0, 0)
             terminated, outcome = True, "timeout"
-        truncated = False  # the environment never truncates
         info = {"T": T, "N": N, "C": C, "dose": u, "outcome": outcome}
-        return self._obs(), float(reward), terminated, truncated, info
+        return self._obs(), float(reward), terminated, False, info
 
 
 def make_chemo_env(model="simple", **kwargs):
-    """Environment factory: model="simple" -> ChemoEnv (E1-E3), model="pillis" -> the published
-    de Pillis & Radunskaya model of experiment E4 (pillis_env.py)."""
+    """ChemoEnv for E1-E3, or the de Pillis-Radunskaya model for E4 (model="pillis")."""
     if model == "pillis":
         from pillis_env import PillisEnv
         return PillisEnv(**kwargs)

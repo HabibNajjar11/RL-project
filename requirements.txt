@@ -1,4 +1,4 @@
-# Python 3.9+; versions used for the reported results
+# Python 3.9-3.12. Versions used for the reported results.
 gymnasium==1.1.1
 stable-baselines3==2.7.1
 torch==2.8.0
@@ -7,3 +7,4 @@ pandas==2.3.3
 matplotlib==3.9.4
 optuna==5.0.0
 scipy==1.13.1
+pytest>=7

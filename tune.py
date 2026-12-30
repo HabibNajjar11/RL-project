@@ -1,18 +1,15 @@
 """Hyperparameter search with Optuna (TPE sampler), separately for every experiment.
 
-Each trial trains the agent with `--seeds` independent seeds at the FULL training budget and
-scores it by the mean return on the 50 VALIDATION patients (env seeds 5000+), averaged over
-the seeds. Validation patients are disjoint from the TEST patients (10000+) used in evaluate.py,
-so reported test results are never tuned on. Averaging over seeds reduces the "lucky seed"
-selection effect; using the full budget avoids selecting configurations that only learn fast.
-Trial 0 is always the hand-picked default configuration, so tuned vs. default is a fair comparison.
+Each trial trains the agent with `--seeds` seeds at the full training budget and is scored
+by the mean return on the 50 validation patients. Trial 0 is the default configuration.
 
-Algorithms:  A2C, REINFORCE, DQN (Double DQN reuses the DQN result unless tuned itself),
-             DDQN, and TAB (shared settings of the tabular family, tuned with Q-learning).
+Algorithms:  A2C, REINFORCE, DQN, DDQN, and TAB (shared settings of the tabular family,
+             tuned with Q-learning).
 
-Several worker processes may share one study (sqlite storage):
-    python tune.py --algo DQN --exp E1 --trials 16 --worker 0 &
-    python tune.py --algo DQN --exp E1 --trials 16 --worker 1 &
+Usage: python tune.py --algo A2C --exp E1 --trials 14
+Several processes can share one study through sqlite storage:
+    python tune.py --algo DQN --exp E1 --trials 10 --worker 0 &
+    python tune.py --algo DQN --exp E1 --trials 10 --worker 1 &
 Writes tuning/best_<label>_<exp>.json and tuning/trials_<label>_<exp>.csv.
 """
 import argparse
@@ -28,8 +25,8 @@ from optuna.trial import TrialState
 
 from agents import DEFAULTS, algo_of, make_env, make_model
 from baselines import run_policy
-from experiments import EXPERIMENTS, N_VAL, VAL_SEED0
 import tabular
+from experiments import EXPERIMENTS, N_VAL, VAL_SEED0
 
 torch.set_num_threads(1)
 STEPS = {"E1": 200_000, "E2": 300_000, "E3": 300_000}     # = final training budgets
@@ -37,7 +34,7 @@ TAB_EPISODES = 15_000
 
 p = argparse.ArgumentParser()
 p.add_argument("--algo", choices=["A2C", "REINFORCE", "DQN", "DDQN", "TAB"], required=True)
-p.add_argument("--exp", choices=list(EXPERIMENTS), default="E1")
+p.add_argument("--exp", choices=list(STEPS), default="E1")
 p.add_argument("--name", default=None, help="run label (selects the agent state, e.g. A2C-trace)")
 p.add_argument("--trials", type=int, default=16, help="total trials in the study (all workers)")
 p.add_argument("--seeds", type=int, default=2, help="training seeds per trial")
@@ -89,7 +86,7 @@ def objective(trial):
     cfg = sample(trial)
     env = make_env(EXPERIMENTS[args.exp], label if args.algo != "TAB" else "")
     rets, cures, toxs = [], [], []
-    for k in range(args.seeds):  # tuning seeds 10000, 20000, ... never coincide with final seeds 0-4
+    for k in range(args.seeds):  # tuning seeds 10000, 20000, ... differ from the final seeds 0-9
         model = train_one(cfg, k)
         runs = [run_policy(env, None, seed=VAL_SEED0 + i, sb3_model=model) for i in range(N_VAL)]
         rets.append(np.mean([r["return"] for r in runs]))

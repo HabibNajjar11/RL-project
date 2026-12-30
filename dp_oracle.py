@@ -1,9 +1,8 @@
-"""Dynamic-programming reference (Lecture 3): finite-horizon value iteration on the KNOWN
-model of each test patient.
+"""Dynamic-programming oracle: finite-horizon value iteration on the known model of each
+test patient.
 
-This is not a learning agent. It is told the patient's true parameters, which no RL agent
-sees, and plans with them. It therefore estimates how well any policy could do on each
-patient, i.e. the price RL pays for learning model-free from a population.
+The planner is given the patient's true parameters, so it serves as a reference for how
+well a policy could do on that patient.
 
 Method
   * State grid over (log10 T, N, C): 61 x 41 x 23 points on [-3, 0] x [0.5, 1] x [0, 2.2].
@@ -124,7 +123,7 @@ if __name__ == "__main__":
     ap.add_argument("--exp", default="E1", choices=["E1", "E2"])
     ap.add_argument("--n", type=int, default=N_TEST)
     args = ap.parse_args()
-    env = ChemoEnv(**EXPERIMENTS[args.exp])  # full state: the planner knows everything
+    env = ChemoEnv(**EXPERIMENTS[args.exp])
     rows = []
     for i in range(args.n):
         tr = run_patient(env, TEST_SEED0 + i)

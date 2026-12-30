@@ -1,14 +1,4 @@
-"""Numerical verification of the structural results stated in Section 3.6 of the report.
-
-Proposition 1 (decoupling)   the three ODEs are triangular: C is driven by the dose alone,
-                             and T and N are scalar ODEs driven by C, not by each other.
-Proposition 2 (sufficiency)  C_t is exactly a geometric trace of past doses with factor
-                             exp(-gamma), so the '-trace' agent state reconstructs the hidden
-                             drug level with no loss.
-Proposition 3 (monotonicity) the optimal value is non-decreasing in healthy cells N, and,
-                             after removing the telescoping log-reduction term, non-increasing
-                             in the tumour burden.
-"""
+"""Numerical checks of the structural properties in Section 3.5 of the report."""
 import numpy as np
 import pytest
 
@@ -48,12 +38,12 @@ def test_prop2_dose_trace_reconstructs_the_hidden_drug_level():
 
 
 def test_prop3_value_is_monotone():
-    env = ChemoEnv(horizon=20)
+    """Checks every fifth day of the nominal patient's value tables."""
+    env = ChemoEnv()
     env.reset(seed=0)
-    env.p = dict(env.base_params)
     V = dp.solve(env, env.p)
-    x = dp.X[:, None, None]  # the log10(T) axis of the planning grid
-    for t in (0, 5, 10, 15):
+    x = dp.X[:, None, None]
+    for t in range(0, env.horizon, 5):
         W = V[t]
         assert (np.diff(W, axis=1) >= -1e-9).all(), f"V must not decrease in N (t={t})"
         assert (np.diff(W - x, axis=0) <= 1e-6).all(), f"V - log10(T) must not increase (t={t})"

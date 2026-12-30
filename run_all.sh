@@ -1,9 +1,7 @@
 #!/usr/bin/env bash
-# Full pipeline that produces every number and figure in the report:
-#   tests -> tuning (per experiment, 2 seeds/trial, full budget) -> training (5 seeds)
-#   -> evaluation on 300 test patients -> analysis and figures.
+# Full pipeline: tests -> DP oracle -> tuning -> training -> evaluation and analysis.
 # Jobs inside a stage run in parallel; the script stops at the first failing stage.
-#   JOBS=6 bash run_all.sh                    full run (about 2 hours on a 10-core laptop)
+#   JOBS=6 bash run_all.sh                    full run (about 4 hours on a 10-core laptop)
 #   STAGES="tune" bash run_all.sh             only one stage (tests | dp | tune | train | eval)
 #   SMOKE=1 bash run_all.sh                   2-minute smoke test with tiny budgets (no results kept)
 set -euo pipefail
@@ -22,7 +20,7 @@ run_stage() {  # run every line of stdin as a shell command, JOBS at a time, one
 }
 has() { case " $STAGES " in *" $1 "*) return 0;; *) return 1;; esac; }
 
-if [ "${SMOKE:-0}" = 1 ]; then  # tiny end-to-end check of every entry point, in a temp copy
+if [ "${SMOKE:-0}" = 1 ]; then  # short end-to-end check in a temp copy
   PY=$(cd "$(dirname "$PY")" 2>/dev/null && pwd)/$(basename "$PY"); [ -x "$PY" ] || PY=$(command -v python)
   T=$(mktemp -d); cp -R ./*.py tests pytest.ini "$T"/; cd "$T"; mkdir -p logs/jobs
   "$PY" -m pytest -q
@@ -58,10 +56,10 @@ if has tune; then
   echo "$PY tune.py --algo TAB --exp E3 --trials 8"
   echo "$PY tune.py --algo REINFORCE --exp E2 --trials 8"
   echo "$PY tune.py --algo A2C --exp E1 --trials 14"
-  for lab in A2C A2C-hist A2C-trace A2C-drug A2C-ident; do echo "$PY tune.py --algo A2C --exp E3 --name $lab --trials 8"; done
+  for lab in A2C A2C-hist A2C-trace; do echo "$PY tune.py --algo A2C --exp E3 --name $lab --trials 8"; done
+  for lab in A2C-drug A2C-ident; do echo "$PY tune.py --algo A2C --exp E3 --name $lab --trials 9"; done
   echo "$PY tune.py --algo REINFORCE --exp E1 --trials 10"
 } | run_stage
-$PY plot_tuning.py
 fi
 
 # ---- training: 5 seeds per agent ----------------------------------------------------------
@@ -80,23 +78,23 @@ if has train; then
         echo "$PY train.py --exp $e --algo REINFORCE --steps $st --seed $s --config tuning/best_REINFORCE_$e.json"
       fi
     done
-    # E1: untuned defaults, to measure what tuning bought
+    # E1: untuned defaults
     echo "$PY train.py --exp E1 --algo A2C --name A2C-default --steps 200000 --seed $s"
     echo "$PY train.py --exp E1 --algo REINFORCE --name REINFORCE-default --steps 200000 --seed $s"
     # E2: reward ablation, toxicity penalty 3 and 30 (default 10)
     for pen in 3 30; do
       echo "$PY train.py --exp E2 --algo A2C --name A2C-tox$pen --env '{\"fail_penalty\": $pen}' --steps 300000 --seed $s --config tuning/best_A2C_E2.json"
     done
-    # E3: agent states, each with its own tuned configuration (Sections 5.7-5.8)
+    # E3: agent states, each with its own tuned configuration
     for lab in A2C A2C-hist A2C-trace A2C-drug A2C-ident; do
       echo "$PY train.py --exp E3 --algo A2C --name $lab --steps 300000 --seed $s --config tuning/best_${lab}_E3.json"
     done
-    # E2 information experiment: same algorithm and hyperparameters, only four extra inputs
+    # E2: A2C with the true patient parameters
     echo "$PY train.py --exp E2 --algo A2C --name A2C-ident --steps 300000 --seed $s --config tuning/best_A2C_E2.json"
     for lab in DDQN DDQN-trace; do
       echo "$PY train.py --exp E3 --algo DDQN --name $lab --steps 300000 --seed $s --config tuning/best_${lab}_E3.json"
     done
-    # E4: published benchmark model; all nine algorithms with their E1-tuned settings (transfer)
+    # E4: published benchmark model with the E1 settings
     for a in QL SARSA ExpSARSA DoubleQL; do
       echo "$PY tabular.py --algo $a --exp E4 --episodes 15000 --seed $s --config tuning/best_TAB_E1.json"
     done
@@ -105,7 +103,7 @@ if has train; then
     echo "$PY train.py --exp E4 --algo A2C --steps 300000 --seed $s --config tuning/best_A2C_E1.json"
     echo "$PY train.py --exp E4 --algo REINFORCE --steps 300000 --seed $s --config tuning/best_REINFORCE_E1.json"
   done
-  # seeds 5-9: the agent-state comparisons of Sections 5.7-5.8 use 10 seeds, they vary a lot
+  # extra seeds for the agent-state comparisons
   for s in 5 6 7 8 9; do
     for lab in A2C A2C-hist A2C-trace A2C-drug A2C-ident; do
       echo "$PY train.py --exp E3 --algo A2C --name $lab --steps 300000 --seed $s --config tuning/best_${lab}_E3.json"
@@ -113,7 +111,6 @@ if has train; then
     echo "$PY train.py --exp E2 --algo A2C --name A2C-ident --steps 300000 --seed $s --config tuning/best_A2C_E2.json"
     echo "$PY train.py --exp E2 --algo A2C --steps 300000 --seed $s --config tuning/best_A2C_E2.json"
   done
-  # certainty-equivalent planner: one deterministic run over the 300 E2 test patients
   echo "$PY identify.py --exp E2"
 } | run_stage
 fi
@@ -122,7 +119,7 @@ fi
 if has eval; then
   for e in E1 E2 E3 E4; do $PY evaluate.py --exp $e --workers "$JOBS"; done
   $PY plot_tuning.py
-  $PY plot_e1_grouped.py          # grouped E1 chart used by the slides
+  $PY plot_e1_grouped.py
   $PY analysis.py
 fi
 # report and slides: print docs/report.html and docs/slides.html to PDF (e.g. headless Chrome)
