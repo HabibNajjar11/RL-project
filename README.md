@@ -5,6 +5,8 @@ Habib Najjar · Lior Lihovchky · Ofir Asaf.
 
 **📄 [Report (PDF)](docs/report.pdf) · 📊 [Slides (PDF)](docs/slides.pdf) · 🎮 [Interactive demo](docs/demo.html)** (download and open in a browser)
 
+Hebrew versions of the write-up and the talk: [`hebrewdocs/`](hebrewdocs/).
+
 An RL agent chooses a daily chemotherapy dose for a simulated patient. It must eradicate the tumour
 without letting healthy cells drop below a toxicity limit. Every episode is a new patient with random
 parameters, so a fixed schedule that suits one patient poisons another. Using only methods taught in
@@ -88,7 +90,8 @@ Patient splits (env seeds): training random · validation 5000–5049 (tuning on
 2. **The dose trace *is* the drug level** — `C_t = ((1−e^−γ)/γ)·z_t` with `z_t = e^−γ·z_{t−1} + u_{t−1}`,
    exactly (error < 1e-6). The hidden drug level is recoverable from the agent's own past doses.
 3. **Monotone value** — the optimal value never decreases in healthy cells, and `V − log10(T)` never
-   increases in tumour burden; checked at all 1,018,440 grid points of the planner's value tables.
+   increases in tumour burden; checked at every adjacent pair across 18 time slices of the planner's
+   61x41x23 value grid - 2,028,600 comparisons, zero violations.
 
 These predict the headline ablation: handing an agent the *true* drug level is provably redundant, and
 it costs 11 cure points in E3. Handing it the true patient parameters helps (+3.4 points on E2) but
@@ -152,3 +155,4 @@ python make_demo.py                      # rebuilds docs/demo.html from a traine
 | `tests/` | 36 automated tests, including the three structural results |
 | `run_all.sh` | full pipeline |
 | `docs/` | report and slides (HTML source and PDF), demo |
+| `hebrewdocs/` | Hebrew guide and slides (PDF + HTML source) |

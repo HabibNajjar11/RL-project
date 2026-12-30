@@ -122,6 +122,7 @@ fi
 if has eval; then
   for e in E1 E2 E3 E4; do $PY evaluate.py --exp $e --workers "$JOBS"; done
   $PY plot_tuning.py
+  $PY plot_e1_grouped.py          # grouped E1 chart used by the slides
   $PY analysis.py
 fi
 # report and slides: print docs/report.html and docs/slides.html to PDF (e.g. headless Chrome)
