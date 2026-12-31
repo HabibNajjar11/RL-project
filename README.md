@@ -130,5 +130,5 @@ retraining.
 | `runinfo.py` | Metadata saved with each model |
 | `make_demo.py` | Embeds a trained agent in `docs/demo.html` |
 | `run_all.sh` | Full pipeline |
-| `tests/` | Unit tests |
+| `tests/` | 36 automated tests, including the three structural properties |
 | `docs/` | Report and slides (HTML and PDF) and the demo |
