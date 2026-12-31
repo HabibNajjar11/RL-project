@@ -3,7 +3,7 @@
 Final project for Introduction to Reinforcement Learning (Dr. Teddy Lazebnik).
 Habib Najjar, Lior Lihovchky, Ofir Asaf.
 
-[Report (PDF)](docs/report.pdf) | [Slides (PDF)](docs/slides.pdf) | [Interactive demo](docs/demo.html) (download and open in a browser)
+[Report (PDF)](docs/report.pdf) | [Slides (PDF)](docs/slides.pdf) | [Walkthrough notebook](presentation.ipynb) | [Interactive demo](docs/demo.html) (download and open in a browser)
 
 An RL agent chooses a daily chemotherapy dose for a simulated patient. The goal is to clear the
 tumour without pushing healthy cells below a toxicity limit. Each episode is a new patient with
@@ -64,6 +64,8 @@ Cure % / toxicity % on 300 test patients, averaged over 5 training seeds (10 for
 On E4 the deep agents match maximum daily dosing (about 61% cure), and DQN does so with less than
 half the drug. Confidence intervals are in `results/<exp>_summary.csv`, per-seed results in
 `results/<exp>_seed_table.csv` and statistical tests in `results/stats.csv`.
+
+`presentation.ipynb` walks through the problem, the methods and the main results. Its outputs are saved in the file, so it can be read without running anything.
 
 ## Running the code
 
@@ -130,5 +132,6 @@ retraining.
 | `runinfo.py` | Metadata saved with each model |
 | `make_demo.py` | Embeds a trained agent in `docs/demo.html` |
 | `run_all.sh` | Full pipeline |
+| `presentation.ipynb` | Walkthrough of the project, with outputs saved |
 | `tests/` | 36 automated tests, including the three structural properties |
 | `docs/` | Report and slides (HTML and PDF) and the demo |
